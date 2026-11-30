@@ -126,6 +126,12 @@ jobs:
         run: |
           export PATH="$RUNNER_TEMP/bin:$PATH"
           bash security/check.sh "$GITHUB_WORKSPACE/kton-examples"
+      - name: randomised PoCs are stable (no flaky INCONCLUSIVE)
+        # self-check.sh uses stubs and cannot see a PoC that flakes against the real binaries;
+        # cursor-shift did, about 1 run in 61 (kton-review 30.11.). 100 runs, about a minute.
+        run: |
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          bash security/check-stable.sh 100
 
   # The floor, proven rather than declared. Each go.mod says `go 1.22`; this job is what makes that
   # true. It builds and tests only - the guards, WASM builds, conformance vectors and security gate
