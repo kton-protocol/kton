@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **`registry.ScopeHeads(scope, dirs...)`: a scope's heads across several stores, reading only that
+  scope's files** (kton-cockpit, 30.11., for kton-review's security round 11 on their `say`). It
+  returns what `OpenUnion(dirs...).Heads(scope)` and `.Unresolved(scope)` return, plus the unreadable
+  line count of those files, but reads one subnekton file per store instead of settling every scope
+  of every store (4-18 s on a federation). A scope's chain needs nothing outside its own file: the
+  seed is filed there, every claim naming the scope is, and a seed is admitted without its parent.
+- **A line filed under another scope's file is refused on load.** nekton files a claim by its signed
+  scope and never anywhere else, so such a line was planted or mis-merged. Every read used to index
+  it anyway, which made one scope's heads depend on every other file of the store. It is now
+  counted in `Dropped()`, like any other row the store will not answer for.
+
 ## 0.5.2 — released 2026-11-25
 
 - **A `%` that starts no `%XX` escape is refused in an IRI** (#314, kton-cockpit, found on their
