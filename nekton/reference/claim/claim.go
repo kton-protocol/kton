@@ -271,6 +271,13 @@ func ValidateChainStructure(st *Statement, p *Predicate) error {
 	if p.Genesis {
 		return fmt.Errorf("genesis:true is only valid on a scope/v0 seed (SPEC §7.4)")
 	}
+	// Context-free, so here rather than only in the registry: a scoped claim without prev can never
+	// join its chain. The registry used to check it only once the seed was present, so the same line
+	// was deferred (and delivered) before and refused after - which made "is this line delivered"
+	// depend on other records (kton-review 30.11., Position.Held).
+	if p.Scope != "" && p.Prev == "" {
+		return fmt.Errorf("a scoped claim MUST carry prev (SPEC §7.4)")
+	}
 	return nil
 }
 

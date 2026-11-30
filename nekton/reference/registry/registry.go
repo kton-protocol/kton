@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -603,26 +604,16 @@ func (r *Registry) settle(records []Record) (dropped int) {
 	// fails its own derivation must not be offered by any route.
 	pending := make([]settleItem, 0, len(records))
 	for _, rec := range records {
-		st, id, ok := admissible(rec)
+		st, id, pp, ok := admit(rec)
 		if !ok {
 			// REFUSED, not dropped: refused is what settle returns, and a permanently invalid row is
-			// what that number is for. (Incrementing the named return here would be overwritten by
-			// the final `return len(pending) + refused`, which is how a first attempt reported 0 and
-			// the existing Dropped() test caught it.)
+			// what that number is for.
 			refused++
 			continue
 		}
-		pp, _ := st.ParsePredicate()
 		// The row is filed under what it DERIVES, from here on. Every branch below - twin, deferral,
 		// index, feed - reads rec.ClaimID, so correcting it once here is what keeps them all honest.
 		rec.ClaimID = id
-		// A line in the wrong scope's file is refused: nekton files a claim by its signed scope, so
-		// this one was planted or mis-merged. Accepting it made a scope's heads depend on every other
-		// file of the store, which ScopeHeads must not have to read (kton-cockpit 30.11.).
-		if rec.filed && scopeOf(st, id) != rec.fileScope {
-			refused++
-			continue
-		}
 		pending = append(pending, settleItem{rec: rec, st: st, p: pp})
 	}
 	for {
@@ -819,28 +810,61 @@ func (r *Registry) DeferredClaim(id string) (rec Record, waitingOnScope string, 
 // derived id closes the whole class rather than the empty case: any stored id that is not the
 // derived one is either refused (nonempty, so it is an ASSERTION that disagrees) or replaced
 // (absent, so there was nothing to disagree with). A missing cache is incomplete, not invalid.
+// admit is everything settle decides about one row on its own, before any other record matters: it
+// derives its id and validates it (admissible), it sits in its own scope's file, and its chain
+// fields are well-formed (§7.4's context-free half). A row admit accepts is in the feed - indexed,
+// a twin's co-signature, or deferred until its seed or prev arrives - and a row it refuses never is.
+// So it is also the rule for which keys Position.Held counts (HeldKeys): a key counted but never
+// delivered could cancel a lost record in a consumer's copy (kton-review 30.11.).
+func admit(rec Record) (st *claim.Statement, id string, p *claim.Predicate, ok bool) {
+	return admitTo(rec, os.Stderr)
+}
+
+// admitTo is admit with admissible's warnings written to w.
+func admitTo(rec Record, w io.Writer) (st *claim.Statement, id string, p *claim.Predicate, ok bool) {
+	st, id, ok = admissibleTo(rec, w)
+	if !ok {
+		return nil, "", nil, false
+	}
+	// A line in the wrong scope's file is refused: nekton files a claim by its signed scope, so this
+	// one was planted or mis-merged (kton-cockpit 30.11.).
+	if rec.filed && scopeOf(st, id) != rec.fileScope {
+		return nil, "", nil, false
+	}
+	p, _ = st.ParsePredicate()
+	if claim.ValidateChainStructure(st, p) != nil {
+		return nil, "", nil, false
+	}
+	return st, id, p, true
+}
+
 func admissible(rec Record) (st *claim.Statement, id string, ok bool) {
+	return admissibleTo(rec, os.Stderr)
+}
+
+// admissibleTo is admissible with its warnings written to w (io.Discard for a quiet read).
+func admissibleTo(rec Record, w io.Writer) (st *claim.Statement, id string, ok bool) {
 	st, payload, err := claim.ParseEnvelope(rec.Envelope)
 	if err != nil {
 		return nil, "", false
 	}
 	id = claim.ClaimID(payload)
 	if rec.ClaimID != "" && id != rec.ClaimID {
-		fmt.Fprintf(os.Stderr, "warning: skipping planted claim: stored id %s but its envelope derives %s\n",
+		fmt.Fprintf(w, "warning: skipping planted claim: stored id %s but its envelope derives %s\n",
 			rec.ClaimID, id)
 		return nil, "", false
 	}
 	if !rec.Envelope.HasSignature() {
-		fmt.Fprintf(os.Stderr, "warning: skipping claim %s: it carries no signature (SPEC §8)\n", id)
+		fmt.Fprintf(w, "warning: skipping claim %s: it carries no signature (SPEC §8)\n", id)
 		return nil, "", false
 	}
 	p, perr := st.ParsePredicate()
 	if perr != nil {
-		fmt.Fprintf(os.Stderr, "warning: skipping claim %s: %v\n", id, perr)
+		fmt.Fprintf(w, "warning: skipping claim %s: %v\n", id, perr)
 		return nil, "", false
 	}
 	if verr := st.Validate(p); verr != nil {
-		fmt.Fprintf(os.Stderr, "warning: skipping claim %s: %v\n", id, verr)
+		fmt.Fprintf(w, "warning: skipping claim %s: %v\n", id, verr)
 		return nil, "", false
 	}
 	return st, id, true
