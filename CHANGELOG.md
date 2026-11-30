@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.3 — released 2026-11-30
+
 - **`Position.Held` counts exactly what `Records` delivers** (kton-review, 30.11., reproduced against
   kton-cockpit #274). Held was computed by one generic rule in `core` that counted every line or
   object whose content hashes to its key and carries a signature - including ones the registry
@@ -12,9 +14,6 @@
   (`checkRecord`). A planted key is then either delivered too, and toggled into the consumer's copy,
   or not counted, so it cancels nothing.
 
-  **Upgrading:** a consumer that uses Held to detect loss must read the position through the store's
-  kernel (`registry.ReadPosition` of plankton or nekton), not `core.ReadPosition`, whose Held stays a
-  change signal only.
 - **A scoped claim without `prev` is structurally invalid** in `claim.ValidateChainStructure`, so
   `verify` and every read refuse it. It was checked only once its scope's seed was held, so the same
   line was deferred (and delivered) before and refused after.
@@ -33,6 +32,16 @@
   scope and never anywhere else, so such a line was planted or mis-merged. Every read used to index
   it anyway, which made one scope's heads depend on every other file of the store. It is now
   counted in `Dropped()`, like any other row the store will not answer for.
+
+### Upgrading from 0.5.2
+
+- **Loss detection reads the kernel's position.** A consumer that uses Held to detect loss must read
+  the position through the store's kernel (`registry.ReadPosition` of plankton or nekton), not
+  `core.ReadPosition`, whose Held stays a change signal only.
+- **Fewer rows are taken on load.** A line filed under another scope's file, a scoped claim without
+  `prev` (now also before its seed arrives), and in plankton a stray JSON object without a signature
+  entry or payload are refused and counted, where they were read before. Nothing nekton or plankton
+  writes is affected.
 
 ## 0.5.2 — released 2026-11-25
 
