@@ -48,10 +48,11 @@ type Position struct {
 	// A key counts only where the content proves it (#261 review H1): a nekton line whose payload hashes
 	// to its claimId, a plankton object file whose record derives the file's name. So a stray file or a
 	// claimId-only line does not count, nor does a record without any signature (Add's own minimum;
-	// Records never delivers one, so counting it made a consumer re-read for ever). Held detects LOSS - a checkout or merge that dropped records - not
-	// a forger: XOR is linear, and whoever can write the store can plant records that cancel a removal
-	// (and could as well rewrite .seq and its epoch). A multiset hash (MuHash, LtHash) would be the step
-	// up if that ever has to hold.
+	// Records never delivers one, so counting it made a consumer re-read for ever). More generally a key
+	// counts exactly when Records can deliver its line (ReadPositionWith; kton-review 30.11.): then a
+	// planted key is delivered too and toggled into the consumer's copy, so it cannot cancel a lost
+	// record there. Held detects LOSS - a checkout or merge that dropped records. Whoever can write the
+	// store can still rewrite .seq and its epoch; that is outside what a change detector answers.
 	Held string `json:"held"`
 }
 
@@ -154,7 +155,19 @@ func objectProvesKey(path, key string) bool {
 // Not covered: a file replaced by different bytes of the same size and modification time. Records
 // are content-addressed and append-only, so that is the same content or tampering, and tampering is
 // verification's job, not a change detector's.
-func ReadPosition(dir string) (Position, error) {
+//
+// Its Held uses a generic rule that cannot know which records a kernel delivers, so it is a change
+// signal only. A consumer that relies on Held to detect LOSS must read the position through the
+// store's own kernel - plankton's or nekton's registry.ReadPosition - whose Held counts exactly what
+// that kernel's Records delivers (kton-review 30.11.).
+func ReadPosition(dir string) (Position, error) { return ReadPositionWith(dir, heldKeys) }
+
+// ReadPositionWith is ReadPosition with the kernel's own rule for which record keys a file holds. Held
+// is only sound if it counts exactly the keys Records can deliver: a line counted but never delivered
+// lets whoever writes the store plant keys that cancel a lost record in a consumer's XOR, whatever
+// hash is used (kton-review 30.11.). Only the kernel that settles the records knows that rule, so
+// nekton passes its own; plankton's is heldKeys.
+func ReadPositionWith(dir string, keys func(path, rel string) []string) (Position, error) {
 	var p Position
 	if b, err := os.ReadFile(filepath.Join(dir, ".seq")); err == nil {
 		// Read the two fields directly. ReadSeqMap invents a fresh epoch for a file without one, which
@@ -203,7 +216,7 @@ func ReadPosition(dir string) (Position, error) {
 			return nil
 		}
 		lines = append(lines, fmt.Sprintf("%s\x00%d\x00%d", rel, info.Size(), info.ModTime().UnixNano()))
-		for _, k := range heldKeys(path, rel) {
+		for _, k := range keys(path, rel) {
 			held[k] = true
 		}
 		return nil

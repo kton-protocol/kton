@@ -238,26 +238,18 @@ func mergeMaterial(dst, src map[string][]VerificationMaterial) {
 // such (see `--strict`), rather than trusting a partial answer.
 func (r *Registry) Degraded() int { return r.degraded }
 
-// apply indexes a record already assigned a seq (used during replay).
-func (r *Registry) apply(rec Record) {
-	// SECURITY: never trust the on-disk fotonId (or the filename) - RE-DERIVE the identity from the
-	// envelope. Otherwise a planted file whose stored fotonId equals a target's, but whose envelope is a
-	// different (or unsigned) foton, would be indexed under the target's id and silently SHADOW the real
-	// record in byOutput/byInput (a `producer` query then answers "(none)"). This is the same check
-	// `Add` runs at ingest, just missing on the read path. A foton whose envelope does not hash to its
-	// claimed id is skipped and named, reusing the corrupt-record path. (Non-foton records have an empty
-	// FotonID and a payload-hash recordKey, which is already self-derived.)
+// checkRecord is every per-record check apply runs before it indexes a record, with the reason a record
+// is skipped ("" when it is indexed). A record it skips is never in Records, and Position.Held counts
+// exactly the records it passes (heldKeys): a key counted but never delivered could cancel a lost
+// record in a consumer's copy (kton-review 30.11.).
+func checkRecord(rec Record) (f *core.Foton, reason string) {
 	f, derivedID, perr := parseEnv(rec.Envelope)
 	if rec.FotonID != "" {
 		if perr != nil || f == nil {
-			fmt.Fprintf(os.Stderr, "warning: skipping record claiming id %s: its envelope is not a parseable foton\n", rec.FotonID)
-			r.degraded++
-			return
+			return nil, fmt.Sprintf("skipping record claiming id %s: its envelope is not a parseable foton", rec.FotonID)
 		}
 		if derivedID != rec.FotonID {
-			fmt.Fprintf(os.Stderr, "warning: skipping planted record: claims id %s but its envelope derives %s\n", rec.FotonID, derivedID)
-			r.degraded++
-			return
+			return nil, fmt.Sprintf("skipping planted record: claims id %s but its envelope derives %s", rec.FotonID, derivedID)
 		}
 		// The rest of what Add enforces, applied HERE too. The read path re-derived the id
 		// and stopped, so a record that Add refuses was fully indexed if it arrived by any other
@@ -270,32 +262,54 @@ func (r *Registry) apply(rec Record) {
 		// record (the corrupt-poisons-read lesson), and `--strict` already refuses to answer over a
 		// degraded read for callers who need the loud form.
 		if !rec.Envelope.HasSignature() {
-			fmt.Fprintf(os.Stderr, "warning: skipping record %s: it carries no signature (SPEC §8; Add refuses these at ingest)\n", rec.FotonID)
-			r.degraded++
-			return
+			return nil, fmt.Sprintf("skipping record %s: it carries no signature (SPEC §8; Add refuses these at ingest)", rec.FotonID)
 		}
 		if err := f.CheckProtocolRef(); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: skipping record %s: %v\n", rec.FotonID, err)
-			r.degraded++
-			return
+			return nil, fmt.Sprintf("skipping record %s: %v", rec.FotonID, err)
 		}
 		// Structure, on the read path too - same rule, same definition. Skipped and counted rather
 		// than fatal: one planted file must not disable reads over every good record, and --strict
 		// already refuses to answer over a degraded read.
 		if err := f.ValidateStructure(); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: skipping structurally invalid record %s: %v\n", rec.FotonID, err)
-			r.degraded++
-			return
+			return nil, fmt.Sprintf("skipping structurally invalid record %s: %v", rec.FotonID, err)
 		}
 		// Same rule as Add's, on the read path: an unresolvable action key is structural, and both
 		// packages document a git merge as a supported federation transport, which bypasses Add
 		// entirely. Skipped and counted rather than fatal - one planted file must not disable reads
 		// over every good record, and --strict already refuses to answer over a degraded read.
 		if _, err := f.ActionKey(); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: skipping structurally invalid record %s: %v\n", rec.FotonID, err)
-			r.degraded++
-			return
+			return nil, fmt.Sprintf("skipping structurally invalid record %s: %v", rec.FotonID, err)
 		}
+	} else {
+		// A record without a foton id is filed under its payload hash. The read path took any JSON here,
+		// so a stray object file ({"note":"..."}) was indexed as an empty record under sha256("") and
+		// served by Records to every peer (found with the Held alignment, kton-review 30.11.). It must
+		// at least LOOK like a record: a signature entry and a payload. A malformed signature is still
+		// indexed on purpose - Unsigned() counts it and --strict refuses over it.
+		if len(rec.Envelope.Signatures) == 0 {
+			return nil, "skipping object file without a foton id and without any signature: not a record"
+		}
+		if pb, err := rec.Envelope.PayloadBytes(); err != nil || len(pb) == 0 {
+			return nil, "skipping object file without a foton id whose payload is empty or undecodable: not a record"
+		}
+	}
+	return f, ""
+}
+
+// apply indexes a record already assigned a seq (used during replay).
+func (r *Registry) apply(rec Record) {
+	// SECURITY: never trust the on-disk fotonId (or the filename) - RE-DERIVE the identity from the
+	// envelope. Otherwise a planted file whose stored fotonId equals a target's, but whose envelope is a
+	// different (or unsigned) foton, would be indexed under the target's id and silently SHADOW the real
+	// record in byOutput/byInput (a `producer` query then answers "(none)"). This is the same check
+	// `Add` runs at ingest, just missing on the read path. A foton whose envelope does not hash to its
+	// claimed id is skipped and named, reusing the corrupt-record path. (Non-foton records have an empty
+	// FotonID and a payload-hash recordKey, which is already self-derived.)
+	f, reason := checkRecord(rec)
+	if reason != "" {
+		fmt.Fprintf(os.Stderr, "warning: %s\n", reason)
+		r.degraded++
+		return
 	}
 	key, _ := recordKey(rec.Envelope, rec.FotonID)
 	if i, ok := r.keyIdx[key]; ok {

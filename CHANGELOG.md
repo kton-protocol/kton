@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- **`Position.Held` counts exactly what `Records` delivers** (kton-review, 30.11., reproduced against
+  kton-cockpit #274). Held was computed by one generic rule in `core` that counted every line or
+  object whose content hashes to its key and carries a signature - including ones the registry
+  refuses and `Records` therefore never delivers. A store writer could drop a record and plant about
+  120 such lines whose keys XOR to it, and a consumer keeping Held current from `Records` saw no loss.
+  Now each kernel's `registry.ReadPosition` counts by its own read rule (`core.ReadPositionWith`):
+  nekton by the admission `settle` uses (`admit`), plankton by the checks `apply` runs
+  (`checkRecord`). A planted key is then either delivered too, and toggled into the consumer's copy,
+  or not counted, so it cancels nothing.
+
+  **Upgrading:** a consumer that uses Held to detect loss must read the position through the store's
+  kernel (`registry.ReadPosition` of plankton or nekton), not `core.ReadPosition`, whose Held stays a
+  change signal only.
+- **A scoped claim without `prev` is structurally invalid** in `claim.ValidateChainStructure`, so
+  `verify` and every read refuse it. It was checked only once its scope's seed was held, so the same
+  line was deferred (and delivered) before and refused after.
+- **plankton no longer reads a stray JSON file as a record.** An object file without a foton id and
+  without any signature entry, or with an empty payload, was indexed as an empty record under
+  `sha256("")` and delivered by `Records`. A record with a malformed signature is still indexed, as
+  before, so `Unsigned()` and `--strict` see it.
+
 - **`registry.ScopeHeads(scope, dirs...)`: a scope's heads across several stores, reading only that
   scope's files** (kton-cockpit, 30.11., for kton-review's security round 11 on their `say`). It
   returns what `OpenUnion(dirs...).Heads(scope)` and `.Unresolved(scope)` return, plus the unreadable
