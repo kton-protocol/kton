@@ -55,14 +55,26 @@ echo "plankton: rounds where a post-sync record was withheld: $missed of $ROUNDS
 # grindable: measured at ~2 attempts (1, 4 across runs).
 if command -v nekton >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
   N="$W/nk"; mkdir -p "$N"; export NEKTON_DIR="$N"
-  # DETERMINISTIC key and timestamps. With a random key the scope ids differ every run, so whether a
-  # lower-sorting scope can be ground out in 60 attempts was luck: when scopeA happened to sort near
-  # the bottom the PoC could not build its precondition and - counting that as a miss - reported
-  # VULNERABLE. A PoC that flakes into a false REGRESSION costs exactly the attention a real one
-  # needs. Fixed seed + fixed --when make the ids the same on every machine and every run.
+  # The scope ids are NOT deterministic, whatever the key and --when: since v0.4 a store's first write
+  # opens a root scope 'root/<random>' dated now, and every seed without --parent hangs under it, so
+  # its id carries that random parent (kton-review 30.11.). The old comment said a fixed key and
+  # --when made the ids fixed; they did not, and 60 tries below a random scopeA all missed in about
+  # 1 run in 61, which the gate rightly read as INCONCLUSIVE - a flaky gate costs the attention a real
+  # regression needs. So scopeA is the HIGHEST of 8 candidates (the rest are removed before the
+  # cursor is taken): then 60 tries all miss with probability 8*B(8,61), about 1e-10.
   ( cd "$N" && nekton keygen k --seed 5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e >/dev/null 2>&1 )
   WHEN="--when 2026-07-16T00:00:00Z"
-  a=$( cd "$N" && nekton seed scopeA $WHEN --sign k.key --add --print-id 2>/dev/null | tail -1 | tr -d '[:space:]' )
+  a=""
+  for n in $(seq 1 8); do
+    cand=$( cd "$N" && nekton seed "scopeA$n" $WHEN --sign k.key --add --print-id 2>/dev/null | tail -1 | tr -d '[:space:]' )
+    [ -n "$cand" ] || continue
+    if [ -z "$a" ] || [[ "${cand#sha256:}" > "${a#sha256:}" ]]; then
+      [ -n "$a" ] && rm -f "$N/objects/scope/${a#sha256:}.nekton.jsonl"
+      a="$cand"
+    else
+      rm -f "$N/objects/scope/${cand#sha256:}.nekton.jsonl"
+    fi
+  done
   cur=$( cd "$N" && nekton records --json 2>/dev/null | jq -r '.max // 0' )
   b=""; tries=0
   for n in $(seq 1 60); do
