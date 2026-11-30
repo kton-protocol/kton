@@ -614,6 +614,13 @@ func (r *Registry) settle(records []Record) (dropped int) {
 		// The row is filed under what it DERIVES, from here on. Every branch below - twin, deferral,
 		// index, feed - reads rec.ClaimID, so correcting it once here is what keeps them all honest.
 		rec.ClaimID = id
+		// A line in the wrong scope's file is refused: nekton files a claim by its signed scope, so
+		// this one was planted or mis-merged. Accepting it made a scope's heads depend on every other
+		// file of the store, which ScopeHeads must not have to read (kton-cockpit 30.11.).
+		if rec.filed && scopeOf(st, id) != rec.fileScope {
+			refused++
+			continue
+		}
 		pending = append(pending, settleItem{rec: rec, st: st, p: pp})
 	}
 	for {

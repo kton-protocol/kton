@@ -257,7 +257,9 @@ The recurring class: **a face or backstop trusts recorded/declared data instead 
 - **fixed at:** #97 - a position is issued **once**, at append time, into `objects/.seq`
   beside the records, and never recomputed. The stored bytes key the position, not the record
   identity, so peers stay byte-identical and a git merge of two stores is still conflict-free.
-- **PoC:** [`attacks/cursor-shift.sh`](attacks/cursor-shift.sh) - gated. It asserts the **property**,
+- **PoC:** [`attacks/cursor-shift.sh`](attacks/cursor-shift.sh) - gated. It asserts the **property**, Its nekton half picks scopeA as the highest of 8 random scope ids: a single one, as before, left
+  60 grinding tries all missing in about 1 run in 61, which flaked the gate as INCONCLUSIVE
+  (kton-review 30.11.). `security/check-stable.sh` runs it 100 times in CI.
   not the mechanism: after syncing to the cursor, adding one record must make exactly that record
   appear above it. Eight rounds per kernel, because a single round passes 1/N of the time by luck.
 
