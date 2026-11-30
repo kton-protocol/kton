@@ -79,7 +79,7 @@ func (r *Registry) loadScope(scope string) error {
 	}
 	recs := make([]Record, 0, len(files))
 	for _, of := range files {
-		rec := Record{ClaimID: of.ClaimID, Envelope: of.Envelope}
+		rec := Record{ClaimID: of.ClaimID, Envelope: of.Envelope, fileScope: scope, filed: true}
 		seq, ok := m.Seq[core.EnvelopeKey(of.Envelope)]
 		if !ok {
 			return ErrNeedsFullOpen // an unnumbered record: only a full Open numbers it as it would

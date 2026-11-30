@@ -273,6 +273,23 @@ type Record struct {
 	Seq      int           `json:"seq"`
 	ClaimID  string        `json:"claimId"`
 	Envelope core.Envelope `json:"envelope"`
+
+	// fileScope is the scope of the subnekton file the record was read from, when filed is true. A
+	// claim's file follows from its SIGNED scope (scopeOf), so nekton never writes one anywhere else;
+	// a line whose claim belongs to another scope was planted or mis-merged, and settle refuses it.
+	// That is also what lets ScopeHeads read one scope's files and give the union's answer.
+	fileScope string
+	filed     bool
+}
+
+// scopeOfFile is the scope a subnekton file holds, from its name: objects/unscoped.nekton.jsonl is
+// the unscoped nekton (""), objects/scope/<hex>.nekton.jsonl is scope sha256:<hex>.
+func scopeOfFile(path string) string {
+	base := filepath.Base(path)
+	if base == "unscoped.nekton.jsonl" {
+		return ""
+	}
+	return "sha256:" + strings.TrimSuffix(base, ".nekton.jsonl")
 }
 
 // VerificationMaterial is external evidence ABOUT a record - who signed it, or that it existed by a
@@ -599,6 +616,13 @@ func (r *Registry) settle(records []Record) (dropped int) {
 		// The row is filed under what it DERIVES, from here on. Every branch below - twin, deferral,
 		// index, feed - reads rec.ClaimID, so correcting it once here is what keeps them all honest.
 		rec.ClaimID = id
+		// A line in the wrong scope's file is refused: nekton files a claim by its signed scope, so
+		// this one was planted or mis-merged. Accepting it made a scope's heads depend on every other
+		// file of the store, which ScopeHeads must not have to read (kton-cockpit 30.11.).
+		if rec.filed && scopeOf(st, id) != rec.fileScope {
+			refused++
+			continue
+		}
 		pending = append(pending, settleItem{rec: rec, st: st, p: pp})
 	}
 	for {
@@ -1649,7 +1673,7 @@ func readStore(objectsDir string) (recs []Record, unreadable int, hardErr error)
 		ofs, bad := readSubnekton(p)
 		unreadable += bad
 		for _, of := range ofs {
-			recs = append(recs, Record{ClaimID: of.ClaimID, Envelope: of.Envelope})
+			recs = append(recs, Record{ClaimID: of.ClaimID, Envelope: of.Envelope, fileScope: scopeOfFile(p), filed: true})
 		}
 	}
 	return recs, unreadable, nil
