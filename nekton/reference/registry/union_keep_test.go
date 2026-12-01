@@ -97,3 +97,39 @@ func TestOpenUnionKeepAndStamp(t *testing.T) {
 		t.Error("an absent source was stamped")
 	}
 }
+
+// kton-review C1 on #333: a line that stores no claimId is admitted under the id it derives, so
+// OpenUnion holds it, and OpenUnionKeep must hold it too when keep names that derived id.
+func TestOpenUnionKeepFiltersOnTheDerivedID(t *testing.T) {
+	k := testKey(t)
+	a, b := t.TempDir(), t.TempDir()
+	ra, _ := registry.Open(a)
+	if _, err := registry.Open(b); err != nil {
+		t.Fatal(err)
+	}
+	seed := namedSeed(t, k, "s")
+	s := envID(t, seed)
+	if _, _, err := ra.Add(seed); err != nil {
+		t.Fatal(err)
+	}
+	c := scopedClaim(t, k, "no stored id", s, s)
+	cid := envID(t, c)
+	appendLine(t, scopeFile(b, s), c, "") // the line carries no claimId
+	full, err := registry.OpenUnion(a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := full.Claim(cid); !ok {
+		t.Fatal("setup: OpenUnion does not hold the line without a stored claimId")
+	}
+	u, err := registry.OpenUnionKeep(func(id string) bool { return id == s || id == cid }, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := u.Claim(cid); !ok {
+		t.Error("OpenUnionKeep drops a line whose derived id keep names")
+	}
+	if u.Dropped() != 0 {
+		t.Errorf("Dropped() = %d; an unkept line is neither held nor refused", u.Dropped())
+	}
+}

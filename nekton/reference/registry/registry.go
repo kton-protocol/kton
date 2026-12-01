@@ -379,6 +379,10 @@ type Registry struct {
 	waiting map[string][]string
 
 	peers map[string]int
+
+	// keep, while an OpenUnionKeep settles, names the claim ids (as admission derives them) the union
+	// holds; nil otherwise.
+	keep func(id string) bool
 }
 
 // Open loads (or creates) a registry rooted at dir, replaying its append log.
@@ -425,9 +429,6 @@ func openUnion(keep func(id string) bool, dirs []string) (*Registry, error) {
 		}
 		u.unreadable += bad // a line lost in ANY source makes the union incomplete
 		for _, rec := range recs {
-			if keep != nil && !keep(rec.ClaimID) {
-				continue
-			}
 			rec.Seq = 0 // a source's own positions mean nothing in a union view; settle numbers them
 			pending = append(pending, rec)
 		}
@@ -442,7 +443,12 @@ func openUnion(keep func(id string) bool, dirs []string) (*Registry, error) {
 	// cursor against a union means nothing on the next open anyway. An EMPTY epoch would have been
 	// neither "same" nor a usable "different" (SPEC §12).
 	u.epoch = core.NewEpoch()
+	// The filter asks for the id admission DERIVES, not the one a line stores: a line may store none
+	// (admit files it under what it derives) or another (admit refuses it), and a pinned run that read
+	// it must find it again (kton-review C1 on #333).
+	u.keep = keep
 	u.dropped = u.settle(pending)
+	u.keep = nil
 	if b, err := os.ReadFile(u.peersPath); err == nil {
 		_ = json.Unmarshal(b, &u.peers)
 	}
@@ -621,6 +627,9 @@ func (r *Registry) settle(records []Record) (dropped int) {
 			// what that number is for.
 			refused++
 			continue
+		}
+		if r.keep != nil && !r.keep(id) {
+			continue // not asked for (OpenUnionKeep): neither held nor refused
 		}
 		// The row is filed under what it DERIVES, from here on. Every branch below - twin, deferral,
 		// index, feed - reads rec.ClaimID, so correcting it once here is what keeps them all honest.

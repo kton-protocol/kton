@@ -5,7 +5,8 @@
 - **A union reader with a keep filter, and a stamp for it** (both kernels; kton-cockpit kernel ask 2).
   `registry.OpenUnionKeep(keep, dirs...)` is `OpenUnion` holding only the records whose id `keep` names
   (a pinned query run's dataset, kton-cockpit ADR-020), over the sources as they are, with no copy;
-  a single source is filtered too, and a nekton claim whose seed is not kept stays unresolved, as it
+  a single source is filtered too; nekton filters on the id admission derives (a line may store none);
+  a nekton claim whose seed is not kept stays unresolved, as it
   would in a store holding only the kept records. `registry.UnionStamp(dirs...)` returns each source's
   `ReadPosition` keyed by absolute path and one digest over them (`core.StampOf`): unchanged stamp,
   unchanged union, independent of source order. kton-cockpit can drop its `union-<stamp>` copies and
