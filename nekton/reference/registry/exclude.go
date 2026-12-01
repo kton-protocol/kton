@@ -75,7 +75,12 @@ func OpenExcluding(dir string, scopes ...string) (*Registry, error) {
 // position without their files (what OpenExcluding reads), and for each of those scopes that has files,
 // a Position of its own (Objects and Held, by the same rule as Held) as its change signal. A record
 // added to a left-out scope changes that scope's Position and not the store's (kton-review C2), so the
-// reader re-checks the scope (ScopeHeads) rather than missing it. A scope with no file has no entry.
+// reader re-checks the scope (ScopeHeads) rather than missing it.
+//
+// A scope with no file has no entry. So a reader that saw an entry for a scope before and sees none now
+// must treat that as a change (its records are gone), never as "unchanged". Like Objects in any
+// Position, the signal also moves when a file is only touched (mtime); that costs a re-check, nothing
+// more.
 func ReadPositionExcluding(dir string, scopes []string) (core.Position, map[string]core.Position, error) {
 	set, err := excludeSet(filepath.Join(dir, "objects"), scopes)
 	if err != nil {

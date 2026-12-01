@@ -225,3 +225,66 @@ func TestExcludingRefusesWhatIsNoScope(t *testing.T) {
 		t.Error("an absent store accepted")
 	}
 }
+
+// kton-review on #328: the premise that a scope's chain needs nothing outside its own file, attacked.
+// A valid late claim of the left-out scope X, chained onto X's head but filed in the open scope Y's
+// file, would be hidden by a close if the full read admitted it while X's signal stayed put. The full
+// read refuses it as misfiled, so the excluding read, X's signal and ScopeHeads all agree. Control: the
+// same line in X's own file is delivered, moves X's signal and becomes X's head.
+func TestALateRecordMisfiledInAnOpenScopeIsRefusedEverywhere(t *testing.T) {
+	k := testKey(t)
+	d := t.TempDir()
+	r, err := registry.Open(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, y := namedSeed(t, k, "x"), namedSeed(t, k, "y")
+	xID, yID := envID(t, x), envID(t, y)
+	for _, env := range []core.Envelope{x, y} {
+		if _, _, err := r.Add(env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, g0, err := registry.ReadPositionExcluding(d, []string{xID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	late := scopedClaim(t, k, "late", xID, xID)
+	lateID := envID(t, late)
+
+	appendLine(t, scopeFile(d, yID), late, lateID)
+	full, err := registry.Open(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rec := range full.Records(0) {
+		if rec.ClaimID == lateID {
+			t.Fatal("the full read delivers a claim of X filed in Y's file")
+		}
+	}
+	part, err := registry.OpenExcluding(d, xID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rec := range part.Records(0) {
+		if rec.ClaimID == lateID {
+			t.Fatal("the excluding read delivers a claim of the left-out scope")
+		}
+	}
+	_, g1, _ := registry.ReadPositionExcluding(d, []string{xID})
+	if g1[xID] != g0[xID] {
+		t.Error("X's signal moved for a line X's full read refuses")
+	}
+	if h, err := registry.ScopeHeads(xID, d); err != nil || len(h.Heads) != 1 || h.Heads[0] != xID {
+		t.Errorf("ScopeHeads(X) = %+v, %v; want the seed alone", h, err)
+	}
+
+	appendLine(t, scopeFile(d, xID), late, lateID)
+	_, g2, _ := registry.ReadPositionExcluding(d, []string{xID})
+	if g2[xID].Held == g1[xID].Held {
+		t.Error("the late claim in X's own file did not move X's signal")
+	}
+	if h, err := registry.ScopeHeads(xID, d); err != nil || len(h.Heads) != 1 || h.Heads[0] != lateID {
+		t.Errorf("ScopeHeads(X) = %+v, %v; want the late claim as head", h, err)
+	}
+}
