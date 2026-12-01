@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
+  01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
+  material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
+  out exactly as in a full read, minus those scopes' records. `registry.ReadPositionExcluding(dir,
+  scopes)` returns the store's position without those files and, per left-out scope, a position of its
+  own (Objects and Held by the same rule) as its change signal: a record added to a closed scope after
+  its close moves that scope's signal and not the store's (kton-review C2). `core.ReadPositionSplit`
+  is the generic form. A scope's chain needs nothing outside its own file, which is why leaving files
+  out cannot change the others.
+
 ## 0.5.3 — released 2026-11-30
 
 - **`Position.Held` counts exactly what `Records` delivers** (kton-review, 30.11., reproduced against

@@ -168,6 +168,17 @@ func ReadPosition(dir string) (Position, error) { return ReadPositionWith(dir, h
 // hash is used (kton-review 30.11.). Only the kernel that settles the records knows that rule, so
 // nekton passes its own; plankton's is heldKeys.
 func ReadPositionWith(dir string, keys func(path, rel string) []string) (Position, error) {
+	p, _, err := ReadPositionSplit(dir, keys, nil)
+	return p, err
+}
+
+// ReadPositionSplit is ReadPositionWith with some files accounted apart. group names the group a file
+// belongs to by its path under objects/ ("" = the store); a grouped file counts towards its group's
+// Objects and Held and not towards the store's. The store's Position is then the position of the
+// store without those files, and each group's Position (Objects and Held only) is its change signal:
+// a reader that leaves a set of files out - a closed scope (kton-cockpit ADR-023) - still learns when
+// one of them changes. group nil puts every file in the store.
+func ReadPositionSplit(dir string, keys func(path, rel string) []string, group func(rel string) string) (Position, map[string]Position, error) {
 	var p Position
 	if b, err := os.ReadFile(filepath.Join(dir, ".seq")); err == nil {
 		// Read the two fields directly. ReadSeqMap invents a fresh epoch for a file without one, which
@@ -183,11 +194,22 @@ func ReadPositionWith(dir string, keys func(path, rel string) []string) (Positio
 			}
 		}
 	} else if !os.IsNotExist(err) {
-		return Position{}, err
+		return Position{}, nil, err
 	}
 	objects := filepath.Join(dir, "objects")
 	var lines []string
 	held := map[string]bool{}
+	type split struct {
+		lines []string
+		held  map[string]bool
+	}
+	groups := map[string]*split{}
+	groupOf := func(rel string) string {
+		if group == nil {
+			return ""
+		}
+		return group(rel)
+	}
 	err := filepath.WalkDir(objects, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if os.IsNotExist(err) && path == objects {
@@ -212,26 +234,59 @@ func ReadPositionWith(dir string, keys func(path, rel string) []string) (Positio
 		// still a fact about the tree.
 		info, err := os.Stat(path)
 		if err != nil {
+			if g := groupOf(rel); g != "" {
+				if groups[g] == nil {
+					groups[g] = &split{held: map[string]bool{}}
+				}
+				groups[g].lines = append(groups[g].lines, rel+"\x00dangling")
+				return nil
+			}
 			lines = append(lines, rel+"\x00dangling")
 			return nil
 		}
-		lines = append(lines, fmt.Sprintf("%s\x00%d\x00%d", rel, info.Size(), info.ModTime().UnixNano()))
+		line := fmt.Sprintf("%s\x00%d\x00%d", rel, info.Size(), info.ModTime().UnixNano())
+		if g := groupOf(rel); g != "" {
+			gs := groups[g]
+			if gs == nil {
+				gs = &split{held: map[string]bool{}}
+				groups[g] = gs
+			}
+			gs.lines = append(gs.lines, line)
+			for _, k := range keys(path, rel) {
+				gs.held[k] = true
+			}
+			return nil
+		}
+		lines = append(lines, line)
 		for _, k := range keys(path, rel) {
 			held[k] = true
 		}
 		return nil
 	})
 	if err != nil {
-		return Position{}, err
+		return Position{}, nil, err
 	}
+	p.Objects, p.Held = digest(lines, held)
+	out := map[string]Position{}
+	for g, gs := range groups {
+		var gp Position
+		gp.Objects, gp.Held = digest(gs.lines, gs.held)
+		out[g] = gp
+	}
+	return p, out, nil
+}
+
+// digest is a Position's Objects and Held over one set of files: Objects over their sorted
+// (path, size, mtime) lines, Held the XOR of sha256 over their distinct keys (zero when none).
+func digest(lines []string, held map[string]bool) (objects, h string) {
 	sort.Strings(lines)
 	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
-	p.Objects = "sha256:" + hex.EncodeToString(sum[:])
+	objects = "sha256:" + hex.EncodeToString(sum[:])
 	for k := range held {
-		p.Held = HeldWith(p.Held, k)
+		h = HeldWith(h, k)
 	}
-	if p.Held == "" {
-		p.Held = hex.EncodeToString(make([]byte, 32))
+	if h == "" {
+		h = hex.EncodeToString(make([]byte, 32))
 	}
-	return p, nil
+	return objects, h
 }
