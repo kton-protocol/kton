@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`keys.Generate(name, opts)`** (plankton `keys`; kton-cockpit kernel ask 4b). Writes a new Ed25519
+  keypair as `name.key` (0600: hex seed, or the encrypted OpenSSH form) and `name.pub`, refuses an
+  existing identity without `Force`, and rolls back its own write to `name.key` if `name.pub` fails.
+  Options: `Encrypt` with `Passphrase`, `Seed` for fixtures (not with `Encrypt`), `Force`. It returns
+  the public key and the `core.KeyWrite` of the private half (check `ModeUnenforced`). `plankton
+  keygen` and `nekton keygen` now use it; kton-cockpit can drop its copy.
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
