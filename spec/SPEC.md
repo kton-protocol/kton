@@ -699,6 +699,10 @@ Spectrum := { spectrum: string, of?: string, normalizer?: PotentialId,
   refused. Spectrum members are output hashes, so the rule attaches to the fulfilment, not to the
   member. (At L0 the candidate hash is the reference hash, so a conditional candidate can only be told
   apart through a normalizer.)
+- **An empty reference proves nothing.** A member whose reference output is the empty content (the
+  hash of zero bytes, `sha256:e3b0c442…b855`) is reproduced by any run that writes nothing, so a
+  conforming `spectrum check` MUST refuse a spectrum that has one. For the same reason a member is not
+  fulfilled through a normalizer that maps the reference to the empty content.
 - `spectrum check` compares fotons that already exist; the kernel runs neither the tool nor the
   normalizer and renders **no verdict**. Whether fulfilment is *named* (e.g. "validated at L1") and
   whether a human *accepts* it as a qualified tool is a signed nekton claim on top of these facts.

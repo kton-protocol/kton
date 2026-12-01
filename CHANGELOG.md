@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`spectrum check` refuses an empty reference** (cockpit-verticleformat, nonmem@7.5.0 qualification
+  T41). A member whose reference output is the empty content (zero bytes, `sha256:e3b0c442…`) was
+  "identical" to any run that writes nothing, so it counted as fulfilled with nothing compared. SPEC
+  §10 now says a conforming check MUST refuse such a spectrum, and `spectrum.Check` does, naming the
+  members (`spectrum.EmptyContent`). The same hole one step further: a match that holds only because the
+  normalizer maps the reference to the empty content gets the new status `normalized-empty`, which is
+  not fulfilment.
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
