@@ -504,7 +504,12 @@ func mergeMaterial(dst, src map[string][]VerificationMaterial) {
 	}
 }
 
-func openAt(dir string, create bool) (*Registry, error) {
+func openAt(dir string, create bool) (*Registry, error) { return openAtExcept(dir, create, nil) }
+
+// openAtExcept is openAt without the files of the scopes in skip (subnekton and material files). A
+// scope's chain needs nothing outside its own file (see ScopeHeads), so leaving files out changes
+// nothing about the scopes that are read.
+func openAtExcept(dir string, create bool, skip func(path string) bool) (*Registry, error) {
 	r := newRegistry(dir)
 	if create {
 		if err := os.MkdirAll(r.objectsDir, 0o755); err != nil {
@@ -519,7 +524,7 @@ func openAt(dir string, create bool) (*Registry, error) {
 			return nil, err
 		}
 	}
-	pending, bad, err := readStore(r.objectsDir)
+	pending, bad, err := readStoreExcept(r.objectsDir, skip)
 	if err != nil {
 		return nil, err
 	}
@@ -547,7 +552,7 @@ func openAt(dir string, create bool) (*Registry, error) {
 	r.dropped = r.settle(pending)
 	// Verification material is read AFTER settling and never feeds into it: §8.1 requires that its
 	// presence, absence or invalidity leave a record's validity and resolvability untouched.
-	r.material = readAllMaterial(r.objectsDir)
+	r.material = readAllMaterialExcept(r.objectsDir, skip)
 	if r.root, err = readRoot(r.objectsDir); err != nil {
 		return nil, err
 	}
@@ -1677,6 +1682,11 @@ func (r *Registry) RawRecords() []Record {
 // silently read half a store. Order is stable (sorted paths, then file order); it carries no
 // meaning, since a scope's order is its `prev` chain.
 func readStore(objectsDir string) (recs []Record, unreadable int, hardErr error) {
+	return readStoreExcept(objectsDir, nil)
+}
+
+// readStoreExcept is readStore without the subnekton files skip names (by path); nil skips nothing.
+func readStoreExcept(objectsDir string, skip func(path string) bool) (recs []Record, unreadable int, hardErr error) {
 	var nektons, legacy []string
 	if err := filepath.WalkDir(objectsDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -1701,6 +1711,9 @@ func readStore(objectsDir string) (recs []Record, unreadable int, hardErr error)
 	}
 	sort.Strings(nektons)
 	for _, p := range nektons {
+		if skip != nil && skip(p) {
+			continue
+		}
 		ofs, bad := readSubnekton(p)
 		unreadable += bad
 		for _, of := range ofs {
@@ -1870,13 +1883,18 @@ func readMaterialFile(path string) []VerificationMaterial {
 
 // readAllMaterial indexes every material file under objectsDir by the subject it is about.
 func readAllMaterial(objectsDir string) map[string][]VerificationMaterial {
+	return readAllMaterialExcept(objectsDir, nil)
+}
+
+// readAllMaterialExcept is readAllMaterial without the material files skip names (by path).
+func readAllMaterialExcept(objectsDir string, skip func(path string) bool) map[string][]VerificationMaterial {
 	out := map[string][]VerificationMaterial{}
 	var paths []string
 	_ = filepath.WalkDir(objectsDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil // a missing objects dir reads as no material, never as an error
 		}
-		if !d.IsDir() && strings.HasSuffix(p, ".material.jsonl") {
+		if !d.IsDir() && strings.HasSuffix(p, ".material.jsonl") && (skip == nil || !skip(p)) {
 			paths = append(paths, p)
 		}
 		return nil
