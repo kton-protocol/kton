@@ -11,6 +11,14 @@
   its close moves that scope's signal and not the store's (kton-review C2). `core.ReadPositionSplit`
   is the generic form. A scope's chain needs nothing outside its own file, which is why leaving files
   out cannot change the others.
+- **`nekton verify --store` names the lines a store refuses on their own** (#287, kton-review V1 on
+  #297). A line that is JSON but no valid record (`null`, `{}`, a claim id without an envelope) passed
+  the line parse and was then dropped on load, counted in `Dropped()` with nothing naming it. Now
+  `registry.RefusedLines(dir)` lists every line refused whatever else the store holds - no claim, a
+  planted id, no signature, an invalid predicate, a claim in another scope's file, an invalid chain
+  structure - with its file, line, byte offset and reason, by the same rule Open admits rows with.
+  `verify --store` prints them under their own heading (`"refused"` in `--json`) and counts them
+  toward exit 5. Deferred or conflicting claims, which depend on the rest of the store, are not listed.
 
 ## 0.5.3 — released 2026-11-30
 

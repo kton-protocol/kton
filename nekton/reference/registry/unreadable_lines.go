@@ -28,12 +28,67 @@ const unreadableHeadBytes = 80
 // line is skipped, and any other line that is not one JSON record is unreadable. A store with no
 // objects directory has no unreadable lines.
 func UnreadableLines(dir string) ([]UnreadableLine, error) {
+	var out []UnreadableLine
+	err := eachStoreLine(dir, func(path, rel string, n int, off int64, line string) {
+		if err := parseRecordLine(line, &objectFile{}); err != nil {
+			out = append(out, UnreadableLine{File: rel, Line: n, Offset: off, Head: lineHead(line), Err: err.Error()})
+		}
+	})
+	return out, err
+}
+
+// RefusedLine is one store line that parses as a record and is refused on its own, whatever else the
+// store holds: JSON that is no claim (`null`, `{}`, a claim id without an envelope), a stored id its
+// envelope does not derive, no signature, an invalid predicate, a claim filed in another scope's file,
+// an invalid chain structure (#287, kton-review V1 on #297). Open drops such a line and counts it in
+// Dropped(); this says where it is and why.
+type RefusedLine struct {
+	File    string `json:"file"`    // the subnekton file, relative to the registry directory, with "/"
+	Line    int    `json:"line"`    // 1-based line number in that file
+	Offset  int64  `json:"offset"`  // byte offset in that file of the line's first byte
+	ClaimID string `json:"claimId"` // the claim id the line stores ("" when it stores none)
+	Head    string `json:"head"`    // the line's first bytes, as stored (at most unreadableHeadBytes)
+	Reason  string `json:"reason"`  // why it is refused
+}
+
+// RefusedLines lists the store lines in dir that parse as a record but are refused on their own, by
+// the rule Open admits rows with (admission), in file order and line order. Like UnreadableLines it
+// reads the files directly and changes nothing. What it does not list is what Dropped() also counts
+// because of the rest of the store: a claim whose chain does not resolve (deferred) or conflicts with
+// another claim.
+func RefusedLines(dir string) ([]RefusedLine, error) {
+	var out []RefusedLine
+	err := eachStoreLine(dir, func(path, rel string, n int, off int64, line string) {
+		var of objectFile
+		if parseRecordLine(line, &of) != nil {
+			return // unreadable, UnreadableLines' to name
+		}
+		rec := Record{ClaimID: of.ClaimID, Envelope: of.Envelope, fileScope: scopeOfFile(path), filed: true}
+		if _, _, _, why, _ := admission(rec); why != "" {
+			out = append(out, RefusedLine{File: rel, Line: n, Offset: off, ClaimID: of.ClaimID, Head: lineHead(line), Reason: why})
+		}
+	})
+	return out, err
+}
+
+func lineHead(line string) string {
+	if len(line) > unreadableHeadBytes {
+		return line[:unreadableHeadBytes]
+	}
+	return line
+}
+
+// eachStoreLine calls fn for every non-blank line of every subnekton file in dir, in file order and
+// line order, with the file's path, its path relative to dir (with "/"), the 1-based line number, the
+// byte offset of the trimmed line's first byte, and the trimmed line. A store of a newer format and
+// a pre-0.3 layout are refused as Open refuses them; a store with no objects directory has no lines.
+func eachStoreLine(dir string, fn func(path, rel string, n int, off int64, line string)) error {
 	objectsDir := filepath.Join(dir, "objects")
 	// A store of a newer format is refused, as Open refuses it, rather than having every line of a
-	// layout this build does not know listed as unreadable (kton-review V2). Read-only: the marker
-	// is read, never written.
+	// layout this build does not know listed (kton-review V2). Read-only: the marker is read, never
+	// written.
 	if err := checkStoreFormat(dir, objectsDir); err != nil {
-		return nil, err
+		return err
 	}
 	var files, legacy []string
 	if err := filepath.WalkDir(objectsDir, func(p string, d fs.DirEntry, err error) error {
@@ -52,17 +107,16 @@ func UnreadableLines(dir string) ([]UnreadableLine, error) {
 		}
 		return nil
 	}); err != nil {
-		return nil, err
+		return err
 	}
 	if len(legacy) > 0 {
-		return nil, legacyLayoutError(objectsDir, len(legacy), legacy[0])
+		return legacyLayoutError(objectsDir, len(legacy), legacy[0])
 	}
 	sort.Strings(files)
-	var out []UnreadableLine
 	for _, p := range files {
 		b, err := readFileShared(p)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		rel, err := filepath.Rel(dir, p)
 		if err != nil {
@@ -78,17 +132,10 @@ func UnreadableLines(dir string) ([]UnreadableLine, error) {
 			}
 			// The offset and the head describe the same bytes: the trimmed line's first one.
 			start += int64(strings.Index(raw, line))
-			if err := parseRecordLine(line, &objectFile{}); err != nil {
-				head := line
-				if len(head) > unreadableHeadBytes {
-					head = head[:unreadableHeadBytes]
-				}
-				out = append(out, UnreadableLine{File: filepath.ToSlash(rel), Line: i + 1,
-					Offset: start, Head: head, Err: err.Error()})
-			}
+			fn(p, filepath.ToSlash(rel), i+1, start, line)
 		}
 	}
-	return out, nil
+	return nil
 }
 
 // parseRecordLine is the one rule for whether a store line is a record. readSubnektonFor and
@@ -96,7 +143,7 @@ func UnreadableLines(dir string) ([]UnreadableLine, error) {
 //
 // It decides only whether a line is one JSON record. A line that parses but is no valid record
 // (`null`, `{}`, a claim without an envelope) is dropped later, on load, and counted in Dropped(),
-// with the records refused on their merits (kton-review V1 on #297; naming those is #287).
+// with the records refused on their merits; RefusedLines names those (kton-review V1 on #297, #287).
 func parseRecordLine(line string, of *objectFile) error {
 	return json.Unmarshal([]byte(line), of)
 }
