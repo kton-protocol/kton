@@ -165,7 +165,10 @@ func openAt(dir string, create bool) (*Registry, error) {
 // copy - the realization of SPEC Clause 11's "union of accessible registries" (and the honest form of
 // federation: two strangers meet at a shared hash by both being named as sources, no mirror). The
 // union has no backing directory and is read-only.
-func OpenUnion(dirs ...string) (*Registry, error) {
+func OpenUnion(dirs ...string) (*Registry, error) { return openUnion(nil, dirs) }
+
+// openUnion is OpenUnion, holding only the records whose foton id keep names when keep is given.
+func openUnion(keep func(id string) bool, dirs []string) (*Registry, error) {
 	// A named --source that does not exist MUST be an error, not a silently-created empty registry:
 	// a closed-world (federated) read that quietly drops an unreachable source asserts coverage it
 	// never had - a real join can vanish with no signal. Fail loudly instead (Open would MkdirAll a
@@ -175,7 +178,7 @@ func OpenUnion(dirs ...string) (*Registry, error) {
 			return nil, fmt.Errorf("--source %q is not an accessible registry (does the directory exist?)", d)
 		}
 	}
-	if len(dirs) == 1 {
+	if len(dirs) == 1 && keep == nil {
 		return openAt(dirs[0], false) // a single --source is a READ; never mkdir the source
 	}
 	u := &Registry{
@@ -195,6 +198,9 @@ func OpenUnion(dirs ...string) (*Registry, error) {
 			return nil, err
 		}
 		for _, rec := range r.records {
+			if keep != nil && !keep(rec.FotonID) {
+				continue
+			}
 			u.apply(Record{Seq: u.maxSeq + 1, FotonID: rec.FotonID, Envelope: rec.Envelope})
 		}
 		// Material is merged from EVERY source. The union used to allocate an empty map and never

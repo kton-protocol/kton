@@ -290,3 +290,21 @@ func digest(lines []string, held map[string]bool) (objects, h string) {
 	}
 	return objects, h
 }
+
+// StampOf is one digest over several sources' positions, keyed by source (a path): sha256 over the
+// sorted (source, Epoch, MaxSeq, Objects, Held). Equal stamps mean every source is unchanged, so a
+// union over them is unchanged too; a cache can be keyed on it (kton-cockpit kernel ask 2). It does
+// not depend on the order sources are given in, as the union does not.
+func StampOf(positions map[string]Position) string {
+	keys := make([]string, 0, len(positions))
+	for k := range positions {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	h := sha256.New()
+	for _, k := range keys {
+		p := positions[k]
+		fmt.Fprintf(h, "%q %q %d %q %q\n", k, p.Epoch, p.MaxSeq, p.Objects, p.Held)
+	}
+	return "sha256:" + hex.EncodeToString(h.Sum(nil))
+}

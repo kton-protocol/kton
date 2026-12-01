@@ -388,7 +388,10 @@ func Open(dir string) (*Registry, error) { return openAt(dir, true) }
 // claim id and chain-settled. A single source is simply read (never mkdir'd, so a read-only peer or
 // --source cannot fail the open or be mutated); multiple sources realize SPEC Clause 11's "union of
 // accessible registries" for a reader, with no copy. The result is read-only (no records are persisted).
-func OpenUnion(dirs ...string) (*Registry, error) {
+func OpenUnion(dirs ...string) (*Registry, error) { return openUnion(nil, dirs) }
+
+// openUnion is OpenUnion, holding only the lines whose claim id keep names when keep is given.
+func openUnion(keep func(id string) bool, dirs []string) (*Registry, error) {
 	if len(dirs) == 0 {
 		return nil, fmt.Errorf("OpenUnion: no sources given")
 	}
@@ -397,7 +400,7 @@ func OpenUnion(dirs ...string) (*Registry, error) {
 			return nil, fmt.Errorf("source %q is not an accessible registry (does the directory exist?)", d)
 		}
 	}
-	if len(dirs) == 1 {
+	if len(dirs) == 1 && keep == nil {
 		return openAt(dirs[0], false)
 	}
 
@@ -422,6 +425,9 @@ func OpenUnion(dirs ...string) (*Registry, error) {
 		}
 		u.unreadable += bad // a line lost in ANY source makes the union incomplete
 		for _, rec := range recs {
+			if keep != nil && !keep(rec.ClaimID) {
+				continue
+			}
 			rec.Seq = 0 // a source's own positions mean nothing in a union view; settle numbers them
 			pending = append(pending, rec)
 		}
