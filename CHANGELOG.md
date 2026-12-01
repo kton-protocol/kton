@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`registry.(*Registry).CoSign(id, priv)`** (plankton; kton-cockpit kernel ask 1). Adds a signature
+  over the STORED payload of a foton the registry holds. Two authors of the same work can hold
+  different carried fields (a foton/v0 output `uri`: another repo, another commit), so the same id with
+  other payload bytes; `Add` merges signatures only over identical bytes and answered such an envelope
+  "already there" without recording its signature. CoSign refuses an id the registry does not hold and
+  stored bytes that derive another id, keeps the stored carried fields, checks the result on what the
+  store holds, and reports whether a signature was added (false when the key already signs it).
+  `plankton author --statement v1 --add` uses it, so "your signature was added" is now true when it
+  says so. kton-cockpit can delete its copy of this logic.
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
