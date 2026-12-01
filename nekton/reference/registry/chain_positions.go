@@ -1,6 +1,10 @@
 package registry
 
-import "kton.dev/nekton/claim"
+import (
+	"fmt"
+
+	"kton.dev/nekton/claim"
+)
 
 // ChainPositions gives each claim's place in its scope's chain, from the chain this registry settled
 // (kton-cockpit kernel ask 3): a seed is 0, and a scoped claim is one more than the claim its prev
@@ -9,7 +13,14 @@ import "kton.dev/nekton/claim"
 //
 // Settling guarantees every held scoped claim's prev is its scope's seed or another held claim of that
 // scope, and content addressing rules out a cycle, so every entry is well defined.
-func (r *Registry) ChainPositions() map[string]int {
+//
+// It is an answer about the whole store, so it refuses a registry from OpenForWrite, which holds only
+// the scopes a write loaded: a partial map would read as "no position" for every scope not loaded
+// (kton-review C1 on #334). Open or OpenUnion the store to ask it.
+func (r *Registry) ChainPositions() (map[string]int, error) {
+	if r.lazy {
+		return nil, fmt.Errorf("ChainPositions: this registry was opened for writing and holds only the scopes a write loaded; Open the store to read every chain")
+	}
 	pos := make(map[string]int, len(r.claimByID))
 	prev := map[string]string{}
 	for scope := range r.seeds {
@@ -56,5 +67,5 @@ func (r *Registry) ChainPositions() map[string]int {
 			pos[walk[i]] = n
 		}
 	}
-	return pos
+	return pos, nil
 }

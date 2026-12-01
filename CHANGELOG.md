@@ -4,7 +4,8 @@
 
 - **`registry.(*Registry).ChainPositions()`** (nekton; kton-cockpit kernel ask 3). Each claim's place in
   its scope's chain, from the chain the registry settled: a seed is 0, a scoped claim one more than its
-  prev, a fork shares a position; a deferred or unscoped claim has none. kton-cockpit's index can store
+  prev, a fork shares a position; a deferred or unscoped claim has none; a registry from OpenForWrite
+  (only the loaded scopes) is refused. kton-cockpit's index can store
   what the kernel says instead of counting chains itself. Which claim *replaces* or retires another
   stays the application's rule (it depends on trusted signers and templates, which the kernel does not
   hold).

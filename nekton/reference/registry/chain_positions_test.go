@@ -33,7 +33,10 @@ func TestChainPositions(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	pos := r.ChainPositions()
+	pos, err := r.ChainPositions()
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := map[string]int{s: 0, envID(t, c1): 1, envID(t, c2): 2, envID(t, fork): 2, envID(t, c3): 3}
 	for id, w := range want {
 		if got, ok := pos[id]; !ok || got != w {
@@ -79,7 +82,10 @@ func TestChainPositionsEqualARecursiveCount(t *testing.T) {
 				ids = append(ids, id)
 			}
 		}
-		got := r.ChainPositions()
+		got, err := r.ChainPositions()
+		if err != nil {
+			t.Fatal(err)
+		}
 		if len(got) != len(want) {
 			t.Fatalf("scenario %d: %d positions, want %d", sc, len(got), len(want))
 		}
@@ -88,5 +94,34 @@ func TestChainPositionsEqualARecursiveCount(t *testing.T) {
 				t.Errorf("scenario %d: %s at %d, want %d", sc, id[:15], got[id], w)
 			}
 		}
+	}
+}
+
+// kton-review C1 on #334: a registry from OpenForWrite holds only the scopes a write loaded, so a
+// whole-store answer from it would be silently partial. ChainPositions refuses it; Open answers.
+func TestChainPositionsRefusesALazyRegistry(t *testing.T) {
+	k := testKey(t)
+	d := t.TempDir()
+	r, err := registry.Open(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seed := namedSeed(t, k, "s")
+	s := envID(t, seed)
+	for _, env := range []core.Envelope{seed, scopedClaim(t, k, "c", s, s)} {
+		if _, _, err := r.Add(env); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w, err := registry.OpenForWrite(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pos, err := w.ChainPositions(); err == nil {
+		t.Errorf("OpenForWrite answered %d positions; want a refusal", len(pos))
+	}
+	full, _ := registry.Open(d)
+	if pos, err := full.ChainPositions(); err != nil || len(pos) != 2 {
+		t.Errorf("Open: %d positions, %v; want 2", len(pos), err)
 	}
 }
