@@ -827,20 +827,46 @@ func admit(rec Record) (st *claim.Statement, id string, p *claim.Predicate, ok b
 
 // admitTo is admit with admissible's warnings written to w.
 func admitTo(rec Record, w io.Writer) (st *claim.Statement, id string, p *claim.Predicate, ok bool) {
-	st, id, ok = admissibleTo(rec, w)
-	if !ok {
-		return nil, "", nil, false
-	}
-	// A line in the wrong scope's file is refused: nekton files a claim by its signed scope, so this
-	// one was planted or mis-merged (kton-cockpit 30.11.).
-	if rec.filed && scopeOf(st, id) != rec.fileScope {
-		return nil, "", nil, false
-	}
-	p, _ = st.ParsePredicate()
-	if claim.ValidateChainStructure(st, p) != nil {
+	st, id, p, why, loud := admission(rec)
+	if why != "" {
+		if loud {
+			fmt.Fprintf(w, "warning: skipping %s\n", why)
+		}
 		return nil, "", nil, false
 	}
 	return st, id, p, true
+}
+
+// admission is THE rule for whether a stored row is admitted on its own, whatever else the store
+// holds: the intrinsic checks (admissibleWhy), then that it sits in its own scope's file and that its
+// chain structure is valid. It returns why a row is refused ("" when it is admitted), and whether the
+// read path has always warned about that reason on stderr (loud). admitTo and RefusedLines both use
+// it, so what Open refuses and what `nekton verify --store` names cannot drift apart (#287).
+func admission(rec Record) (st *claim.Statement, id string, p *claim.Predicate, why string, loud bool) {
+	st, id, why, loud = admissibleWhy(rec)
+	if why != "" {
+		return nil, "", nil, why, loud
+	}
+	// A line in the wrong scope's file is refused: nekton files a claim by its signed scope, so this
+	// one was planted or mis-merged (kton-cockpit 30.11.).
+	if rec.filed {
+		if sc := scopeOf(st, id); sc != rec.fileScope {
+			return nil, "", nil, fmt.Sprintf("claim %s: filed in %s's file, but its scope is %s", id, scopeName(rec.fileScope), scopeName(sc)), false
+		}
+	}
+	p, _ = st.ParsePredicate()
+	if err := claim.ValidateChainStructure(st, p); err != nil {
+		return nil, "", nil, fmt.Sprintf("claim %s: %v", id, err), false
+	}
+	return st, id, p, "", false
+}
+
+// scopeName is a scope as a reason names it: "" is the unscoped nekton.
+func scopeName(scope string) string {
+	if scope == "" {
+		return "the unscoped nekton"
+	}
+	return scope
 }
 
 func admissible(rec Record) (st *claim.Statement, id string, ok bool) {
@@ -849,30 +875,39 @@ func admissible(rec Record) (st *claim.Statement, id string, ok bool) {
 
 // admissibleTo is admissible with its warnings written to w (io.Discard for a quiet read).
 func admissibleTo(rec Record, w io.Writer) (st *claim.Statement, id string, ok bool) {
-	st, payload, err := claim.ParseEnvelope(rec.Envelope)
-	if err != nil {
-		return nil, "", false
-	}
-	id = claim.ClaimID(payload)
-	if rec.ClaimID != "" && id != rec.ClaimID {
-		fmt.Fprintf(w, "warning: skipping planted claim: stored id %s but its envelope derives %s\n",
-			rec.ClaimID, id)
-		return nil, "", false
-	}
-	if !rec.Envelope.HasSignature() {
-		fmt.Fprintf(w, "warning: skipping claim %s: it carries no signature (SPEC §8)\n", id)
-		return nil, "", false
-	}
-	p, perr := st.ParsePredicate()
-	if perr != nil {
-		fmt.Fprintf(w, "warning: skipping claim %s: %v\n", id, perr)
-		return nil, "", false
-	}
-	if verr := st.Validate(p); verr != nil {
-		fmt.Fprintf(w, "warning: skipping claim %s: %v\n", id, verr)
+	st, id, why, loud := admissibleWhy(rec)
+	if why != "" {
+		if loud {
+			fmt.Fprintf(w, "warning: skipping %s\n", why)
+		}
 		return nil, "", false
 	}
 	return st, id, true
+}
+
+// admissibleWhy is the intrinsic half of admission: the envelope parses, derives the stored id,
+// carries a signature, and its predicate parses and validates. It returns why not ("" when it does)
+// and whether the read path warns about it (an envelope that does not parse never warned).
+func admissibleWhy(rec Record) (st *claim.Statement, id, why string, loud bool) {
+	st, payload, err := claim.ParseEnvelope(rec.Envelope)
+	if err != nil {
+		return nil, "", fmt.Sprintf("a line that is no claim: %v", err), false
+	}
+	id = claim.ClaimID(payload)
+	if rec.ClaimID != "" && id != rec.ClaimID {
+		return nil, "", fmt.Sprintf("planted claim: stored id %s but its envelope derives %s", rec.ClaimID, id), true
+	}
+	if !rec.Envelope.HasSignature() {
+		return nil, "", fmt.Sprintf("claim %s: it carries no signature (SPEC §8)", id), true
+	}
+	p, perr := st.ParsePredicate()
+	if perr != nil {
+		return nil, "", fmt.Sprintf("claim %s: %v", id, perr), true
+	}
+	if verr := st.Validate(p); verr != nil {
+		return nil, "", fmt.Sprintf("claim %s: %v", id, verr), true
+	}
+	return st, id, "", false
 }
 
 func (r *Registry) index(rec Record) (accepted bool) {
@@ -1649,6 +1684,9 @@ func (r *Registry) at(idxs []int) []Record {
 
 // Records returns records with seq > since, in append order (the sync feed, SPEC §12).
 // Dropped reports how many on-disk records were dropped as orphans / chain-invalid on load (§7.4).
+// The lines refused on their own - JSON that is no valid record (`null`, `{}`), a planted id, no
+// signature, a misfiled or structurally invalid claim - are named by RefusedLines and
+// `nekton verify --store` (#287); the rest of the count depends on what else the store holds.
 func (r *Registry) Dropped() int { return r.dropped }
 
 // Unreadable reports how many store lines this registry's reads could not parse as a record (half a

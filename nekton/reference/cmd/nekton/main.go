@@ -64,7 +64,7 @@ usage:
                                                       key, 3 genuine but ingest would refuse it,
                                                       4 held here but DEFERRED - its prev/seed has
                                                       not arrived (incomplete, not invalid, §11)
-  nekton verify --store [--registry D] [--json]       list the store lines that do not parse as a record
+  nekton verify --store [--registry D] [--json]       list the store lines that do not parse or are refused
                                                       (file, line, byte offset, first bytes), so a torn
                                                       tail or a merge-conflict marker can be removed by
                                                       hand; exit 0 none, 5 some, 1 the store cannot
