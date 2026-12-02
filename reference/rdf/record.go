@@ -8,6 +8,7 @@ import (
 
 	"kton.dev/plankton/core"
 	"kton.dev/plankton/registry"
+	"kton.dev/plankton/vocab"
 )
 
 // The per-record projection (#232), for an index that stores each record once and decides trust at
@@ -75,31 +76,31 @@ func fotonQuads(id string, f *core.Foton) []byte {
 	act, g := iriOf(id), RecordGraph(id)
 	var q nquads
 	q.add(act, rdfNsRDF+"type", iri(rdfNsProv+"Activity"), g)
-	q.add(act, rdfNsNK+"protocolKind", lit(f.Protocol.Kind, ""), g)
+	q.add(act, vocab.ProtocolKind, lit(f.Protocol.Kind, ""), g)
 	if ref := iriOf(f.Protocol.Ref); ref != "" {
-		q.add(act, rdfNsNK+"protocolRef", iri(ref), g)
+		q.add(act, vocab.ProtocolRef, iri(ref), g)
 	}
 	if envh, ok := f.Protocol.Descriptor["environment"].(string); ok {
 		if en := iriOf(envh); en != "" {
-			q.add(act, rdfNsNK+"environment", iri(en), g)
+			q.add(act, vocab.Environment, iri(en), g)
 		}
 	}
 	if d := declaredOf(f.Protocol.Descriptor); d != "" {
-		q.add(act, rdfNsNK+"declared", lit(d, ""), g)
+		q.add(act, vocab.Declared, lit(d, ""), g)
 	}
 	if d := descriptorLiteral(f.Protocol.Descriptor); d != "" {
-		q.add(act, rdfNsNK+"protocolDescriptor", lit(d, ""), g)
+		q.add(act, vocab.ProtocolDescriptor, lit(d, ""), g)
 	}
 	// A conditional foton (#212) says so in its own quads: it is a fact about the record, not about
 	// who signed it. Each condition is a node named under the foton, so the bytes stay stable.
 	if f.Conditional() {
-		q.add(act, rdfNsNK+"conditional", lit("true", rdfNsXSD+"boolean"), g)
+		q.add(act, vocab.Conditional, lit("true", rdfNsXSD+"boolean"), g)
 		for i, c := range f.Protocol.Conditions {
 			cn := fmt.Sprintf("%s#condition-%d", act, i)
-			q.add(act, rdfNsNK+"condition", iri(cn), g)
-			q.add(cn, rdfNsNK+"conditionKind", lit(c.Kind, ""), g)
+			q.add(act, vocab.Condition, iri(cn), g)
+			q.add(cn, vocab.ConditionKind, lit(c.Kind, ""), g)
 			if c.Ref != "" {
-				q.add(cn, rdfNsNK+"conditionRef", lit(c.Ref, ""), g)
+				q.add(cn, vocab.ConditionRef, lit(c.Ref, ""), g)
 			}
 		}
 	}
@@ -166,7 +167,7 @@ func Attribution(r *registry.Registry, fotonID string, keys []ed25519.PublicKey)
 		g := AttributionGraph(id, kid)
 		var q nquads
 		q.add(iriOf(id), rdfNsProv+"wasAttributedTo", iri(rdfNsAgent+kid), g)
-		q.add(iriOf(id), rdfNsNK+"signerVerified", lit("true", rdfNsXSD+"boolean"), g)
+		q.add(iriOf(id), vocab.SignerVerified, lit("true", rdfNsXSD+"boolean"), g)
 		out[kid] = q.bytes()
 	}
 	return out, nil

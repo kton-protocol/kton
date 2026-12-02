@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	"kton.dev/nekton/claim"
+	"kton.dev/plankton/vocab"
 )
 
 // The root nekton (#213, SPEC §7.4). A store's root is an ordinary scope: a normal seed, signed by
@@ -24,7 +25,7 @@ const rootMarker = ".root"
 
 // RegistersPredicate is the predicate of the root entry that registers a subnekton this store
 // opened: subject = the child seed's id. vocabulary: nk:registers.
-const RegistersPredicate = "https://kton.dev/v/registers"
+const RegistersPredicate = vocab.Registers
 
 type rootState struct {
 	Root string `json:"root"`

@@ -9,6 +9,7 @@ import (
 	"kton.dev/nekton/claim"
 	"kton.dev/nekton/template"
 	"kton.dev/plankton/core"
+	"kton.dev/plankton/vocab"
 )
 
 // Package nanopub renders a signed nekton claim to its INTEROP FACE: a nanopublication (RDF/TriG,
@@ -31,7 +32,7 @@ var defaultPrefixes = map[string]string{
 	"dct":   "http://purl.org/dc/terms/",
 	"xsd":   "http://www.w3.org/2001/XMLSchema#",
 	"rdfs":  "http://www.w3.org/2000/01/rdf-schema#",
-	"nk":    "https://kton.dev/v/",
+	"nk":    vocab.NS,
 	"pk":    "https://kton.dev/o/",
 	"agent": "https://kton.dev/agent/",
 }
@@ -58,7 +59,7 @@ func newTrigCtx(al template.Set) *trigCtx {
 	}
 	c := &trigCtx{prefixes: pfx, fieldNS: pfx["lab"], al: al}
 	if c.fieldNS == "" {
-		c.fieldNS = "https://kton.dev/v/lab/"
+		c.fieldNS = vocab.FieldNS
 	}
 	for k, v := range pfx {
 		c.revExp = append(c.revExp, struct{ pfx, ns string }{k, v})
