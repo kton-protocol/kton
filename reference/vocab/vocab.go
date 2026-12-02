@@ -3,7 +3,7 @@
 // minting the same IRIs again.
 //
 // The list is exactly what the kernel's renderings write - plankton's foton projection
-// (kton.dev/plankton/rdf), nekton's claim projection (kton.dev/nekton/nanopub) and nekton's root
+// (kton.dev/plankton/rdf), nekton's claim projection (its nanopub package) and nekton's root
 // registration - plus Position, which no rendering writes but which names the chain position nekton's
 // registry computes (a seed is at 0, a claim one past its prev). A test in each kernel renders every
 // term from its fixtures and refuses one that is not here.
