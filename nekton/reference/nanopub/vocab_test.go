@@ -90,11 +90,7 @@ func TestClaimProjectionTermsAreExported(t *testing.T) {
 			t.Errorf("the claim projection writes %s, which kton.dev/plankton/vocab does not export", term)
 		}
 	}
-	for _, want := range []string{
-		vocab.ScopeClass, vocab.Scope, vocab.Parent, vocab.Genesis, vocab.Prev, vocab.Evidence,
-		vocab.Replaces, vocab.Registers, vocab.SignedAs, vocab.SignatureAlgorithm, vocab.KeyID,
-		vocab.DSSESignature, vocab.SignerVerified, vocab.ClaimedSigner,
-	} {
+	for _, want := range append(vocab.ClaimTerms(), vocab.AttributionTerms()...) {
 		if !emitted[want] {
 			t.Errorf("vocab exports %s as a claim term, and no claim projection writes it", want)
 		}

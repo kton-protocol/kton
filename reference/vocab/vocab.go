@@ -60,14 +60,30 @@ const (
 // does not mint its own term for a kernel fact.
 const Position = NS + "position"
 
-// Terms returns every exported term, in a fixed order. The slice is the caller's.
-func Terms() []string {
+// FotonTerms returns the terms of plankton's foton projection, in a fixed order.
+func FotonTerms() []string {
 	return []string{
 		ProtocolKind, ProtocolRef, ProtocolDescriptor, Environment, Declared,
 		Conditional, Condition, ConditionKind, ConditionRef,
-		SignerVerified, ClaimedSigner,
+	}
+}
+
+// AttributionTerms returns the attribution terms both projections write.
+func AttributionTerms() []string { return []string{SignerVerified, ClaimedSigner} }
+
+// ClaimTerms returns the terms of nekton's claim projection and root registration, in a fixed order.
+func ClaimTerms() []string {
+	return []string{
 		ScopeClass, Scope, Parent, Genesis, Prev, Evidence, Replaces, Registers,
 		SignedAs, SignatureAlgorithm, KeyID, DSSESignature,
-		Position,
 	}
+}
+
+// Terms returns every exported term: the foton, attribution and claim terms, then Position. Each call
+// returns a new slice.
+func Terms() []string {
+	t := FotonTerms()
+	t = append(t, AttributionTerms()...)
+	t = append(t, ClaimTerms()...)
+	return append(t, Position)
 }

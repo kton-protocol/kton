@@ -83,11 +83,7 @@ func TestFotonProjectionTermsAreExported(t *testing.T) {
 			t.Errorf("the foton projection writes %s, which kton.dev/plankton/vocab does not export", term)
 		}
 	}
-	for _, want := range []string{
-		vocab.ProtocolKind, vocab.ProtocolRef, vocab.ProtocolDescriptor, vocab.Environment, vocab.Declared,
-		vocab.Conditional, vocab.Condition, vocab.ConditionKind, vocab.ConditionRef,
-		vocab.SignerVerified, vocab.ClaimedSigner,
-	} {
+	for _, want := range append(vocab.FotonTerms(), vocab.AttributionTerms()...) {
 		if !emitted[want] {
 			t.Errorf("vocab exports %s as a foton term, and no foton projection writes it", want)
 		}

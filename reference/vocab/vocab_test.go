@@ -18,6 +18,11 @@ func TestTermsAreDistinctAndInTheNamespace(t *testing.T) {
 		}
 		seen[term] = true
 	}
+	// Terms is exactly the kinds plus Position: a term listed outside them is a term no test checks
+	// a rendering for (kton-review nit on #336).
+	if n := len(FotonTerms()) + len(AttributionTerms()) + len(ClaimTerms()) + 1; len(seen) != n || !seen[Position] {
+		t.Errorf("Terms has %d distinct terms, want %d: the kinds plus Position", len(seen), n)
+	}
 	if seen[FieldNS] {
 		t.Error("the field namespace is listed as a term")
 	}
