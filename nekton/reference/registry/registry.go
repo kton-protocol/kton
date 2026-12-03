@@ -336,6 +336,7 @@ type Registry struct {
 	// positions are persisted, and the two halves of Dropped: refused lines, and the lines of each
 	// claim still deferred.
 	marks         map[string]fileMark
+	fromSnapshot  bool // this registry was restored from a snapshot (snapshot.go), not read in full
 	torn          map[string]int
 	own           map[string]map[string]int
 	persistSeqs   bool
@@ -526,7 +527,14 @@ func mergeMaterial(dst, src map[string][]VerificationMaterial) {
 	}
 }
 
-func openAt(dir string, create bool) (*Registry, error) { return openAtExcept(dir, create, nil) }
+func openAt(dir string, create bool) (*Registry, error) {
+	if create {
+		if r := openFromSnapshot(dir); r != nil {
+			return r, nil
+		}
+	}
+	return openAtExcept(dir, create, nil)
+}
 
 // openAtExcept is openAt without the files of the scopes in skip (subnekton and material files). A
 // scope's chain needs nothing outside its own file (see ScopeHeads), so leaving files out changes
@@ -547,11 +555,12 @@ func openAtExcept(dir string, create bool, skip func(path string) bool) (*Regist
 		}
 	}
 	var pending []Record
+	var src []srcLine
 	var bad int
 	var err error
 	if skip == nil {
 		// A whole-store read keeps a mark per file, so the registry can be refreshed (refresh.go).
-		pending, bad, r.marks, r.torn, err = readStoreMarked(r.objectsDir)
+		pending, bad, r.marks, r.torn, src, err = readStoreMarked(r.objectsDir)
 		r.persistSeqs = create
 	} else {
 		pending, bad, err = readStoreExcept(r.objectsDir, skip)
@@ -589,6 +598,9 @@ func openAtExcept(dir string, create bool, skip func(path string) bool) (*Regist
 	}
 	if b, err := os.ReadFile(r.peersPath); err == nil {
 		_ = json.Unmarshal(b, &r.peers)
+	}
+	if skip == nil && create {
+		r.saveSnapshot(src) // a whole-store read by Open: keep it for the next Open (snapshot.go)
 	}
 	return r, nil
 }
