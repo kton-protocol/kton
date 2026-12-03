@@ -27,6 +27,13 @@
   `ReadPosition` keyed by absolute path and one digest over them (`core.StampOf`): unchanged stamp,
   unchanged union, independent of source order. kton-cockpit can drop its `union-<stamp>` copies and
   their sweeping.
+- **`registry.(*Registry).ChainPositions()`** (nekton; kton-cockpit kernel ask 3). Each claim's place in
+  its scope's chain, from the chain the registry settled: a seed is 0, a scoped claim one more than its
+  prev, a fork shares a position; a deferred or unscoped claim has none; a registry from OpenForWrite
+  (only the loaded scopes) is refused. kton-cockpit's index can store
+  what the kernel says instead of counting chains itself. Which claim *replaces* or retires another
+  stays the application's rule (it depends on trusted signers and templates, which the kernel does not
+  hold).
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
