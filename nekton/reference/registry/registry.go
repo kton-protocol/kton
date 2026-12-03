@@ -331,6 +331,16 @@ type Registry struct {
 	loaded        map[string]bool // scope files a write registry has loaded
 	batch         *batchState     // set while AddAll holds the write lock (batch.go)
 	deferredCount int
+	// Refresh (refresh.go): how far each store file was read (nil: this registry cannot be refreshed),
+	// torn last pieces counted as unreadable now, lines this registry appended itself since, whether
+	// positions are persisted, and the two halves of Dropped: refused lines, and the lines of each
+	// claim still deferred.
+	marks         map[string]fileMark
+	torn          map[string]int
+	own           map[string]map[string]int
+	persistSeqs   bool
+	refusedLines  int
+	deferredLines map[string]int
 	seen          map[string]bool // claim id -> present (idempotency)
 	maxSeq        int
 	epoch         string // the numbering this store's cursors belong to (core.SeqMap.Epoch)
@@ -536,7 +546,16 @@ func openAtExcept(dir string, create bool, skip func(path string) bool) (*Regist
 			return nil, err
 		}
 	}
-	pending, bad, err := readStoreExcept(r.objectsDir, skip)
+	var pending []Record
+	var bad int
+	var err error
+	if skip == nil {
+		// A whole-store read keeps a mark per file, so the registry can be refreshed (refresh.go).
+		pending, bad, r.marks, r.torn, err = readStoreMarked(r.objectsDir)
+		r.persistSeqs = create
+	} else {
+		pending, bad, err = readStoreExcept(r.objectsDir, skip)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -662,6 +681,23 @@ func (r *Registry) settle(records []Record) (dropped int) {
 				r.feed = append(r.feed, rec)
 				continue
 			}
+			if prior, held := r.deferred[rec.ClaimID]; held {
+				// A line of a claim this registry ALREADY holds as deferred - only possible when settle
+				// runs on top of earlier state (Refresh, refresh.go). It is one more line of that claim,
+				// as in Add's deferred branch: union it into the deferred record, offer it if it adds a
+				// signature, and let the deferred record resolve as a whole. Indexing it on its own let
+				// a co-signature arriving with the missing seed be indexed alone, and the old line's
+				// signature was lost when the deferred record found the id already held. A full Open
+				// has no deferred state during its passes, so this never runs there.
+				if merged, changed := unionSignatures(prior.Envelope, rec.Envelope); changed {
+					prior.Envelope = merged
+					r.deferred[rec.ClaimID] = prior
+					r.feed = append(r.feed, r.positioned(rec))
+				}
+				r.countDeferredLine(rec.ClaimID)
+				progress = true
+				continue
+			}
 			if err := r.checkChain(rec.ClaimID, st, p); err != nil {
 				if errors.Is(err, errUnresolved) {
 					next = append(next, it) // INCOMPLETE, not invalid (§11) - defer to a later pass
@@ -691,6 +727,7 @@ func (r *Registry) settle(records []Record) (dropped int) {
 			// presenting the shortened chain's tip as the sealed head.
 			for _, it := range pending {
 				rec := it.rec
+				r.countDeferredLine(rec.ClaimID)
 				{
 					// ONCE PER CLAIM ID, not once per pending line. The subnekton is append-only, so
 					// a co-signed claim has one line per signature set that arrived - and counting
@@ -733,6 +770,7 @@ func (r *Registry) settle(records []Record) (dropped int) {
 			// Deferred and refused are both dropped from the INDEX, and they are not the same
 			// thing: a deferred record may still resolve when its dependency arrives, a refused one
 			// never will. Both are reported so a caller is not told everything arrived.
+			r.refusedLines += refused // Refresh rebuilds Dropped from the two halves
 			return len(pending) + refused
 		}
 	}
@@ -1158,6 +1196,7 @@ func (r *Registry) Add(env core.Envelope) (id string, isNew bool, err error) {
 			rec = r.positioned(rec)
 			r.deferred[id] = rec
 			r.feed = append(r.feed, rec) // its own line, like any other co-signature
+			r.countDeferredLine(id)
 			return id, true, nil
 		}
 		if p != nil && p.Scope != "" {
@@ -1167,6 +1206,7 @@ func (r *Registry) Add(env core.Envelope) (id string, isNew bool, err error) {
 		r.feed = append(r.feed, rec)
 		r.deferredCount++
 		r.rememberDeferred(rec, waitsOn(p))
+		r.countDeferredLine(id)
 		return id, true, nil
 	}
 	// Only what the index ACCEPTS reaches the feed. `index` already returned this - settle has
@@ -1254,6 +1294,7 @@ func (r *Registry) settleDeferred(arrived string) {
 				continue
 			}
 			delete(r.deferred, id)
+			delete(r.deferredLines, id)
 			r.deferredCount--
 			if p.Scope != "" && r.unresolved[p.Scope] > 0 {
 				r.unresolved[p.Scope]--
