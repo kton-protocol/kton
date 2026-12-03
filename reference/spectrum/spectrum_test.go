@@ -159,3 +159,41 @@ func TestCheckRefuses(t *testing.T) {
 		}
 	}
 }
+
+// cockpit-verticleformat 01.12. (nonmem@7.5.0, three 0-byte vendor references): a member whose
+// reference is the empty content is reproduced by any run that writes nothing, so the spectrum is
+// refused - in any spelling of that hash - rather than counted as fulfilled.
+func TestEmptyReferenceIsRefused(t *testing.T) {
+	r, _ := fixture(t)
+	_, priv, _ := ed25519.GenerateKey(rand.Reader)
+	if EmptyContent != h("") {
+		t.Fatalf("EmptyContent %s is not the hash of zero bytes %s", EmptyContent, h(""))
+	}
+	record(t, r, priv, h("vendor-data"), EmptyContent, h("gold-tool"))
+	record(t, r, priv, h("cand-data"), EmptyContent, h("candidate-tool"))
+	for _, ref := range []string{EmptyContent, strings.ToUpper(EmptyContent[:7]) + EmptyContent[7:]} {
+		s := spec("", "a")
+		s.Members = append(s.Members, Member{Name: "vendor-sim", Output: ref})
+		_, err := Check(r, s, map[string]string{"a": h("a"), "vendor-sim": EmptyContent})
+		if err == nil || !strings.Contains(err.Error(), "vendor-sim") || !strings.Contains(err.Error(), "empty content") {
+			t.Errorf("reference %s: got %v, want the spectrum refused naming vendor-sim", ref, err)
+		}
+	}
+}
+
+// The same hole one step further: a normalizer that maps both outputs to the empty content makes
+// them meet, and that match compares nothing.
+func TestNormalizerToEmptyIsNotFulfilment(t *testing.T) {
+	r, _ := fixture(t)
+	_, priv, _ := ed25519.GenerateKey(rand.Reader)
+	strip := h("strip-everything")
+	record(t, r, priv, h("c"), EmptyContent, strip)
+	record(t, r, priv, h("x"), EmptyContent, strip)
+	res, err := Check(r, spec(strip, "a", "c"), map[string]string{"a": h("a"), "c": h("x")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Members[1].Status != NormalizedEmpty || res.Fulfilled != 1 || res.Outcome() != OutcomeFailed {
+		t.Errorf("got %+v, outcome %s; want c normalized-empty, 1 fulfilled, failed", res.Members, res.Outcome())
+	}
+}

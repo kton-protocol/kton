@@ -104,56 +104,31 @@ func keygen(args []string) error {
 			"  encrypting its file protects nothing")
 	}
 
-	var pub ed25519.PublicKey
-	var priv ed25519.PrivateKey
-	if seedHex == "" {
-		var err error
-		if pub, priv, err = ed25519.GenerateKey(rand.Reader); err != nil {
-			return err
-		}
-	} else {
+	opts := keys.GenerateOptions{Encrypt: encrypt, Force: force}
+	if seedHex != "" {
 		seed, err := hex.DecodeString(strings.TrimSpace(seedHex))
 		if err != nil || len(seed) != ed25519.SeedSize {
 			return fmt.Errorf("--seed must be %d hex-encoded bytes (%d hex chars), got %q",
 				ed25519.SeedSize, ed25519.SeedSize*2, seedHex)
 		}
-		priv = ed25519.NewKeyFromSeed(seed)
-		pub = priv.Public().(ed25519.PublicKey)
+		opts.Seed = seed
 	}
-
-	// core.WriteKeyFile refuses to overwrite an identity and creates with the mode it asks for -
-	// os.WriteFile's mode applies only to a NEW file, so an existing 0644 key file kept 0644 and
-	// took the new private seed. The public half is written second, and a failure there
-	// removes the private half rather than leaving a keypair whose public key nobody has.
 	// --encrypt (#277): the OpenSSH private-key form, encrypted with a passphrase from
 	// $KTON_KEY_PASSPHRASE or asked twice on the terminal. ssh-keygen -p changes it later. The seed,
 	// and so the keyid, is the same as in the plain form.
-	content := []byte(hex.EncodeToString(priv.Seed()))
 	if encrypt {
 		pass, err := keys.NewPassphrase(name + ".key")
 		if err != nil {
 			return err
 		}
-		content, err = keys.MarshalEncrypted(priv, pass)
-		clear(pass)
-		if err != nil {
-			return err
-		}
+		opts.Passphrase = pass
+		defer clear(pass)
 	}
-	kw, err := core.WriteKeyFile(name+".key", content, 0o600, force)
+	// keys.Generate writes name.key then name.pub and rolls back its own write to name.key if the
+	// public half fails - the layout and the care every kton keygen shares (kton-cockpit ask 4b).
+	pub, kw, err := keys.Generate(name, opts)
 	if err != nil {
 		return err
-	}
-	if _, err := core.WriteKeyFile(name+".pub", []byte(hex.EncodeToString(pub)), 0o644, force); err != nil {
-		// Undo only what THIS call did. Removing name+".key" unconditionally would destroy a private
-		// key that was already there - the exact loss the refusal above exists to prevent.
-		kw.Undo(name + ".key")
-		if kw.Created || kw.Backup != "" {
-			return fmt.Errorf("wrote %s.key but could not write %s.pub, so the private half was rolled back\n"+
-				"  rather than left without its public key: %w", name, name, err)
-		}
-		return fmt.Errorf("could not write %s.pub; the existing %s.key was already this key and is UNTOUCHED: %w",
-			name, name, err)
 	}
 	// The private key's protection is a FILE MODE, and a file mode is a request the platform may
 	// decline. On Windows a 0600 request lands as 0666 and every statement this project makes about
@@ -556,7 +531,17 @@ func authorConvenience(args []string) error {
 		if isNew {
 			msg("indexed foton %s  (registry now holds %d fotons)\n", id, r.Len())
 		} else if statement == "v1" {
-			msg("already present: foton %s - your signature was added to it (foton/v1)\n", id)
+			// The stored record may carry other locators (recorded elsewhere, or at another commit):
+			// same id, other payload bytes, so Add did not take our signature. Sign the stored payload.
+			_, added, err := r.CoSign(id, priv)
+			if err != nil {
+				return err
+			}
+			if added {
+				msg("already present: foton %s - your signature was added to it (foton/v1)\n", id)
+			} else {
+				msg("already present: foton %s - it already carries your signature (foton/v1)\n", id)
+			}
 		} else {
 			// A foton is IMMUTABLE and content-addressed: an identical descriptor derives the same id, so a
 			// re-run dedups to the existing object (your signature is NOT merged in — the foton keeps its
