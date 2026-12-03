@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **nekton `Registry.Refresh()`: a replaced numbering means reopen.** Positions come from the store's
+  numbering (`.seq` and its epoch). If that was lost or replaced after the registry read it (deleted,
+  unreadable, restored from a backup), a fresh Open numbers every line again under a new epoch, but
+  Refresh kept the positions it held and numbered only the new lines from the new map, starting at 1,
+  so a new line could share a position with an old one; with nothing new it kept the old epoch.
+  Refresh now returns `ErrNeedsReopen` with the registry unchanged when the epoch differs. A registry
+  that holds nothing numbered yet (an empty store) takes the new numbering as it is. Costs one read of
+  `.seq` per Refresh: on 10,000 claims, a Refresh with nothing new takes ~26 ms instead of ~22 ms.
 - **nekton `Registry.Refresh()`: read only what was appended** (kton-coordination 03.12., open cost
   step 3; design reviewed by kton-review). A registry from `Open` keeps, per store file, how far it read
   and the sha256 of those bytes. `Refresh` re-hashes each file up to that mark and settles only the

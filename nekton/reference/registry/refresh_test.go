@@ -432,3 +432,53 @@ func TestRefreshRefusesBytesAppendedOntoAnAppliedPiece(t *testing.T) {
 		t.Errorf("a refused Refresh changed the registry:\n%s", diffLines(got, before))
 	}
 }
+
+// Positions belong to one numbering (.seq, its epoch). If the numbering is lost or replaced - a
+// deleted or unreadable .seq, a restored backup - a fresh Open numbers every line again under a new
+// epoch. Refresh used to keep the positions it held and number only the new lines from the new map,
+// starting again at 1, so a new line could share a position with an old one; with nothing new it kept
+// the old epoch. Either way it no longer answered as a fresh Open: a replaced numbering means reopen.
+func TestRefreshRefusesAReplacedNumbering(t *testing.T) {
+	sched := refreshSchedule(t)
+	for _, tc := range []struct {
+		name    string
+		replace func(t *testing.T, seq string)
+		more    bool
+	}{
+		{"removed, lines appended", func(t *testing.T, seq string) { os.Remove(seq) }, true},
+		{"removed, nothing appended", func(t *testing.T, seq string) { os.Remove(seq) }, false},
+		{"unreadable, lines appended", func(t *testing.T, seq string) { os.WriteFile(seq, []byte("{"), 0o644) }, true},
+		{"another epoch, nothing appended", func(t *testing.T, seq string) {
+			m := core.ReadSeqMap(seq)
+			m.Epoch = core.NewEpoch()
+			if err := core.WriteSeqMap(seq, m); err != nil {
+				t.Fatal(err)
+			}
+		}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			half := len(sched) / 2
+			for _, l := range sched[:half] {
+				appendText(t, l.path(dir), l.text+"\n")
+			}
+			r, err := Open(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := registryState(t, r)
+			tc.replace(t, filepath.Join(dir, seqFileName))
+			if tc.more {
+				for _, l := range sched[half:] {
+					appendText(t, l.path(dir), l.text+"\n")
+				}
+			}
+			if _, err := r.Refresh(); !errors.Is(err, ErrNeedsReopen) {
+				t.Fatalf("Refresh = %v, want ErrNeedsReopen", err)
+			}
+			if got := registryState(t, r); got != before {
+				t.Errorf("a refused Refresh changed the registry:\n%s", diffLines(got, before))
+			}
+		})
+	}
+}
