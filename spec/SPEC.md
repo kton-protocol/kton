@@ -221,6 +221,9 @@ FileRef := {
 - Identity and integrity derive from `hash`. `uri`, `id`, `mediaType`, and `meta` are **carried, not
   covered**: they are location/description hints and MUST NOT affect any identity computation (foton id
   or action key). A consumer MUST verify fetched bytes against `hash` (5.6).
+- **A co-signature attests the covered projection.** A co-signer signs the stored payload as it is, so
+  any carried hints in those bytes (a `foton/v0` output's `uri`) are the first producer's account,
+  not the co-signer's; a consumer MUST NOT read them as something the co-signer stated.
 - **`meta` carries descriptions, and a description can be a measurement.** Whenever a `meta` member
   would hold a value needing more precision or range than an IEEE-754 double - an instrument reading,
   an exact decimal, a large identifier - it MUST be a JSON string, never a JSON number (5.3). `meta`
