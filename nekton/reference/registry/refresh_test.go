@@ -365,3 +365,70 @@ func diffLines(got, want string) string {
 	}
 	return b.String()
 }
+
+// A Refresh that fails changes nothing: kton-review F1 on #339. Positions for lines that arrived
+// without one are written to .seq under the store's lock; when that write failed, the marks had
+// already moved past the lines, so the next Refresh applied nothing and the registry never held
+// what a fresh Open holds.
+func TestAFailedRefreshChangesNothing(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root writes into a read-only directory")
+	}
+	sched := refreshSchedule(t)
+	dir := t.TempDir()
+	if _, err := Open(dir); err != nil {
+		t.Fatal(err)
+	}
+	half := len(sched) / 2
+	for _, l := range sched[:half] {
+		appendText(t, l.path(dir), l.text+"\n")
+	}
+	r, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := registryState(t, r)
+	for _, l := range sched[half:] {
+		appendText(t, l.path(dir), l.text+"\n")
+	}
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	_, ferr := r.Refresh()
+	os.Chmod(dir, 0o755)
+	if ferr == nil {
+		t.Skip("the store directory stayed writable here; the position write did not fail")
+	}
+	if got := registryState(t, r); got != before {
+		t.Fatalf("a failed Refresh changed the registry:\n%s", diffLines(got, before))
+	}
+	if _, err := r.Refresh(); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := registryState(t, r), openState(t, dir); got != want {
+		t.Errorf("after a failed Refresh and a good one, the registry differs from a fresh Open:\n%s", diffLines(got, want))
+	}
+}
+
+// Bytes appended directly onto an unterminated piece Refresh already applied turn it into another
+// line; that is a changed store, not new lines (kton-review nit on #339).
+func TestRefreshRefusesBytesAppendedOntoAnAppliedPiece(t *testing.T) {
+	sched := refreshSchedule(t)
+	dir := t.TempDir()
+	if _, err := Open(dir); err != nil {
+		t.Fatal(err)
+	}
+	appendText(t, sched[1].path(dir), sched[1].text) // a whole record without its newline
+	r, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := registryState(t, r)
+	appendText(t, sched[1].path(dir), sched[14].text+"\n") // no isolating newline
+	if _, err := r.Refresh(); !errors.Is(err, ErrNeedsReopen) {
+		t.Fatalf("Refresh = %v, want ErrNeedsReopen", err)
+	}
+	if got := registryState(t, r); got != before {
+		t.Errorf("a refused Refresh changed the registry:\n%s", diffLines(got, before))
+	}
+}

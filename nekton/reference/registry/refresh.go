@@ -195,38 +195,60 @@ func (r *Registry) Refresh() (int, error) {
 		}
 	}
 
-	// Nothing has changed the registry so far; from here on it is updated.
+	// Everything that can fail comes first - collecting the new lines, issuing their positions (which
+	// writes .seq under the store's lock when lines arrived without one), reading the root - and the
+	// registry is changed only after all of it succeeded. A Refresh that fails changes nothing, so the
+	// next one reads the same lines again (kton-review F1 on #339: marks moved before a failed position
+	// write lost those lines for good).
+	own := map[string]map[string]int{}
+	for p, m := range r.own {
+		own[p] = map[string]int{}
+		for k, n := range m {
+			own[p][k] = n
+		}
+	}
 	var pending []Record
 	unreadable := 0
-	r.torn = map[string]int{}
+	torn := map[string]int{}
 	for _, t := range tails {
 		for _, of := range t.recs {
-			if r.consumeOwnLine(t.path, of) {
+			if k := ownKey(of); own[t.path][k] > 0 {
+				own[t.path][k]--
 				continue
 			}
 			pending = append(pending, Record{ClaimID: of.ClaimID, Envelope: of.Envelope, fileScope: scopeOfFile(t.path), filed: true})
 		}
-		r.marks[t.path] = t.mark
 		if t.torn > 0 {
-			r.torn[t.path] = t.torn
+			torn[t.path] = t.torn
 		}
 		unreadable += t.mark.unreadable + t.torn
 	}
-	r.unreadable = unreadable
-	r.own = nil
-
 	if len(pending) > 0 {
 		keys := make([]string, 0, len(pending))
 		for _, rec := range pending {
 			keys = append(keys, core.EnvelopeKey(rec.Envelope))
 		}
+		epoch := r.epoch
 		seqs, err := r.resolveSeqs(keys, r.persistSeqs)
 		if err != nil {
+			r.epoch = epoch
 			return 0, err
 		}
 		for i := range pending {
 			pending[i].Seq = seqs[core.EnvelopeKey(pending[i].Envelope)]
 		}
+	}
+	root, err := readRoot(r.objectsDir)
+	if err != nil {
+		return 0, err
+	}
+
+	// From here on nothing fails.
+	for _, t := range tails {
+		r.marks[t.path] = t.mark
+	}
+	r.torn, r.unreadable, r.own = torn, unreadable, nil
+	if len(pending) > 0 {
 		// ALL files' new lines in ONE settle (kton-review: a new claim in one scope can name as its
 		// seed or prev a claim that is new in another file). Then the old deferred state: whatever
 		// waited for a record that has just been indexed is retried, and so on down the chain.
@@ -237,13 +259,8 @@ func (r *Registry) Refresh() (int, error) {
 		}
 		r.dropped = r.refusedLines + r.deferredLineCount()
 	}
-
 	// Read whole, as Open reads them after settling: small, and never feeding into a record's validity.
 	r.material = readAllMaterialExcept(r.objectsDir, nil)
-	root, err := readRoot(r.objectsDir)
-	if err != nil {
-		return 0, err
-	}
 	r.root = root
 	return len(pending), nil
 }
@@ -260,15 +277,6 @@ func (r *Registry) noteOwnLine(path string, of objectFile) {
 		r.own[path] = map[string]int{}
 	}
 	r.own[path][ownKey(of)]++
-}
-
-func (r *Registry) consumeOwnLine(path string, of objectFile) bool {
-	k := ownKey(of)
-	if r.own[path][k] > 0 {
-		r.own[path][k]--
-		return true
-	}
-	return false
 }
 
 func ownKey(of objectFile) string { return of.ClaimID + "\x00" + core.EnvelopeKey(of.Envelope) }
