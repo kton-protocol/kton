@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A nekton open canonicalizes each stored claim once** (kton-coordination 03.12., the cost of an
+  open per record). Reading a claim checked its payload with `CanonJSON` and then derived its id with
+  `CanonJSON` again, and parsed its predicate twice. `claim.ParseEnvelopeID` returns the statement and
+  the id from one canonicalization; the registry's admission uses it and parses the predicate once.
+  Admission is unchanged (a test holds `ParseEnvelopeID` to `ParseEnvelope` + `ClaimID`, refusals
+  included); an open of 10,000 claims went from about 1.0 s to 0.66 s here.
 - **`spectrum check` refuses an empty reference** (cockpit-verticleformat, nonmem@7.5.0 qualification
   T41). A member whose reference output is the empty content (zero bytes, `sha256:e3b0c442…`) was
   "identical" to any run that writes nothing, so it counted as fulfilled with nothing compared. SPEC

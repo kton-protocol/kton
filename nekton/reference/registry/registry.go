@@ -858,7 +858,7 @@ func admitTo(rec Record, w io.Writer) (st *claim.Statement, id string, p *claim.
 // read path has always warned about that reason on stderr (loud). admitTo and RefusedLines both use
 // it, so what Open refuses and what `nekton verify --store` names cannot drift apart (#287).
 func admission(rec Record) (st *claim.Statement, id string, p *claim.Predicate, why string, loud bool) {
-	st, id, why, loud = admissibleWhy(rec)
+	st, id, p, why, loud = admissibleWhy(rec)
 	if why != "" {
 		return nil, "", nil, why, loud
 	}
@@ -869,7 +869,6 @@ func admission(rec Record) (st *claim.Statement, id string, p *claim.Predicate, 
 			return nil, "", nil, fmt.Sprintf("claim %s: filed in %s's file, but its scope is %s", id, scopeName(rec.fileScope), scopeName(sc)), false
 		}
 	}
-	p, _ = st.ParsePredicate()
 	if err := claim.ValidateChainStructure(st, p); err != nil {
 		return nil, "", nil, fmt.Sprintf("claim %s: %v", id, err), false
 	}
@@ -890,7 +889,7 @@ func admissible(rec Record) (st *claim.Statement, id string, ok bool) {
 
 // admissibleTo is admissible with its warnings written to w (io.Discard for a quiet read).
 func admissibleTo(rec Record, w io.Writer) (st *claim.Statement, id string, ok bool) {
-	st, id, why, loud := admissibleWhy(rec)
+	st, id, _, why, loud := admissibleWhy(rec)
 	if why != "" {
 		if loud {
 			fmt.Fprintf(w, "warning: skipping %s\n", why)
@@ -903,26 +902,28 @@ func admissibleTo(rec Record, w io.Writer) (st *claim.Statement, id string, ok b
 // admissibleWhy is the intrinsic half of admission: the envelope parses, derives the stored id,
 // carries a signature, and its predicate parses and validates. It returns why not ("" when it does)
 // and whether the read path warns about it (an envelope that does not parse never warned).
-func admissibleWhy(rec Record) (st *claim.Statement, id, why string, loud bool) {
-	st, payload, err := claim.ParseEnvelope(rec.Envelope)
+//
+// It canonicalizes the payload once (ParseEnvelopeID) and parses the predicate once, and hands both
+// to admission: each used to be done twice per stored claim on every open.
+func admissibleWhy(rec Record) (st *claim.Statement, id string, p *claim.Predicate, why string, loud bool) {
+	st, _, id, err := claim.ParseEnvelopeID(rec.Envelope)
 	if err != nil {
-		return nil, "", fmt.Sprintf("a line that is no claim: %v", err), false
+		return nil, "", nil, fmt.Sprintf("a line that is no claim: %v", err), false
 	}
-	id = claim.ClaimID(payload)
 	if rec.ClaimID != "" && id != rec.ClaimID {
-		return nil, "", fmt.Sprintf("planted claim: stored id %s but its envelope derives %s", rec.ClaimID, id), true
+		return nil, "", nil, fmt.Sprintf("planted claim: stored id %s but its envelope derives %s", rec.ClaimID, id), true
 	}
 	if !rec.Envelope.HasSignature() {
-		return nil, "", fmt.Sprintf("claim %s: it carries no signature (SPEC §8)", id), true
+		return nil, "", nil, fmt.Sprintf("claim %s: it carries no signature (SPEC §8)", id), true
 	}
 	p, perr := st.ParsePredicate()
 	if perr != nil {
-		return nil, "", fmt.Sprintf("claim %s: %v", id, perr), true
+		return nil, "", nil, fmt.Sprintf("claim %s: %v", id, perr), true
 	}
 	if verr := st.Validate(p); verr != nil {
-		return nil, "", fmt.Sprintf("claim %s: %v", id, verr), true
+		return nil, "", nil, fmt.Sprintf("claim %s: %v", id, verr), true
 	}
-	return st, id, "", false
+	return st, id, p, "", false
 }
 
 func (r *Registry) index(rec Record) (accepted bool) {
