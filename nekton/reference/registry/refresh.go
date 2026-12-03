@@ -3,6 +3,7 @@ package registry
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -50,14 +51,26 @@ type fileMark struct {
 	fragment bool
 }
 
+// span is where a line sits in its store file: the bytes between two newlines (or the file's start,
+// or the end of an unterminated last piece), untrimmed. The snapshot (snapshot.go) records it.
+type span struct{ off, n int64 }
+
+// srcLine is one record line as read: its file, where it sits there, and what it parsed to.
+type srcLine struct {
+	path string
+	at   span
+	of   objectFile
+}
+
 // splitMarked parses the bytes of one store file the way readSubnekton does and says how far they
 // can be marked as read. Lines up to the last newline are complete. An unterminated last piece is
 // parsed too, exactly as Open parses it: if it is a record it is returned and the mark covers it; if
 // not, it is counted as torn (unreadable now, as Open counts it) but left outside the mark, so the
-// writer's next append - which completes it into a line of its own - is read again then.
-func splitMarked(path string, b []byte) (recs []objectFile, unreadable, torn int, size int64, fragment bool) {
+// writer's next append - which completes it into a line of its own - is read again then. base is the
+// offset of b in its file; the spans returned are offsets in the file.
+func splitMarked(path string, b []byte, base int64) (recs []objectFile, at []span, unreadable, torn int, size int64, fragment bool) {
 	cut := bytes.LastIndexByte(b, '\n') + 1
-	recs, unreadable = parseLines(path, string(b[:cut]))
+	recs, at, unreadable = parseLines(path, b[:cut], base)
 	size = int64(cut)
 	if frag := strings.TrimSpace(string(b[cut:])); frag != "" {
 		var of objectFile
@@ -66,28 +79,35 @@ func splitMarked(path string, b []byte) (recs []objectFile, unreadable, torn int
 			torn = 1
 		} else {
 			recs = append(recs, of)
+			at = append(at, span{base + int64(cut), int64(len(b) - cut)})
 			size, fragment = int64(len(b)), true
 		}
 	}
-	return recs, unreadable, torn, size, fragment
+	return recs, at, unreadable, torn, size, fragment
 }
 
-// parseLines is readSubnekton's loop over complete lines.
-func parseLines(path, data string) (out []objectFile, unreadable int) {
-	for _, line := range strings.Split(data, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
+// parseLines is readSubnekton's loop over complete lines, also saying where each record line sits.
+func parseLines(path string, b []byte, base int64) (out []objectFile, at []span, unreadable int) {
+	for start := 0; start < len(b); {
+		end := bytes.IndexByte(b[start:], '\n')
+		if end < 0 {
+			end = len(b)
+		} else {
+			end += start
 		}
-		var of objectFile
-		if err := parseRecordLine(line, &of); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: skipping unreadable record in %s: %v (`nekton verify --store` lists it)\n", path, err)
-			unreadable++
-			continue
+		if line := strings.TrimSpace(string(b[start:end])); line != "" {
+			var of objectFile
+			if err := parseRecordLine(line, &of); err != nil {
+				fmt.Fprintf(os.Stderr, "warning: skipping unreadable record in %s: %v (`nekton verify --store` lists it)\n", path, err)
+				unreadable++
+			} else {
+				out = append(out, of)
+				at = append(at, span{base + int64(start), int64(end - start)})
+			}
 		}
-		out = append(out, of)
+		start = end + 1
 	}
-	return out, unreadable
+	return out, at, unreadable
 }
 
 // recordFiles lists a store's record files in store order, and refuses the legacy layout as Open does.
@@ -118,12 +138,13 @@ func recordFiles(objectsDir string) ([]string, error) {
 	return nektons, nil
 }
 
-// readStoreMarked is readStoreExcept without exclusions, also returning a mark per file and the torn
-// count per file. Open uses it, so a registry it returns can be refreshed.
-func readStoreMarked(objectsDir string) (recs []Record, unreadable int, marks map[string]fileMark, torn map[string]int, err error) {
+// readStoreMarked is readStoreExcept without exclusions, also returning a mark per file, the torn
+// count per file, and every record line as read (for the snapshot). Open uses it, so a registry it
+// returns can be refreshed.
+func readStoreMarked(objectsDir string) (recs []Record, unreadable int, marks map[string]fileMark, torn map[string]int, src []srcLine, err error) {
 	files, err := recordFiles(objectsDir)
 	if err != nil {
-		return nil, 0, nil, nil, err
+		return nil, 0, nil, nil, nil, err
 	}
 	marks, torn = map[string]fileMark{}, map[string]int{}
 	for _, p := range files {
@@ -131,84 +152,158 @@ func readStoreMarked(objectsDir string) (recs []Record, unreadable int, marks ma
 		if rerr != nil {
 			continue // as readSubnekton: a file that cannot be read contributes nothing
 		}
-		ofs, bad, t, size, frag := splitMarked(p, b)
+		ofs, at, bad, t, size, frag := splitMarked(p, b, 0)
 		marks[p] = fileMark{size: size, sum: sha256.Sum256(b[:size]), unreadable: bad, fragment: frag}
 		if t > 0 {
 			torn[p] = t
 		}
 		unreadable += bad + t
-		for _, of := range ofs {
+		for i, of := range ofs {
 			recs = append(recs, Record{ClaimID: of.ClaimID, Envelope: of.Envelope, fileScope: scopeOfFile(p), filed: true})
+			src = append(src, srcLine{path: p, at: at[i], of: of})
 		}
 	}
-	return recs, unreadable, marks, torn, nil
+	return recs, unreadable, marks, torn, src, nil
 }
 
 // Refresh brings the registry up to date with what was appended to its store since it last read it,
 // and reports how many record lines it applied. Lines this registry wrote itself (Add, Write) were
-// applied when it wrote them and are not applied twice. It returns ErrNeedsReopen if the store changed
-// before any point already read, and refuses a registry that is not a whole-store Open: a write
-// registry (OpenForWrite), a union, or a read that left scopes out.
+// applied when it wrote them and are not applied twice. It returns ErrNeedsReopen, with the registry
+// unchanged, if the store changed before any point already read or its numbering changed, and refuses
+// a registry that is not a whole read of one store: a write registry (OpenForWrite), a union of
+// several stores, or a read that left scopes out.
+//
+// Refresh needs a numbering a writer persisted (.seq): positions held here are only valid within it.
+// A read-only registry over a store that has none - OpenUnion of one fresh clone, whose .seq is not
+// committed, as kton-cockpit reads federated sources - numbers in memory, a fresh Open numbers again,
+// and every Refresh returns ErrNeedsReopen.
 func (r *Registry) Refresh() (int, error) {
 	if r.marks == nil {
-		return 0, fmt.Errorf("Refresh: this registry was not opened whole with Open (a union, an exclusion or a write registry); open the store again instead")
+		return 0, fmt.Errorf("Refresh: this registry is not a whole read of one store (a union of several, an exclusion or a write registry); open the store again instead")
 	}
-	files, err := recordFiles(r.objectsDir)
+	files, contents, err := readContents(r.objectsDir)
 	if err != nil {
 		return 0, err
 	}
-	present := map[string]bool{}
-	type tail struct {
-		path string
-		mark fileMark
-		recs []objectFile
-		torn int
+	tails, err := r.scanTails(files, contents)
+	if err != nil {
+		return 0, err
 	}
+	if err := r.checkNumbering(); err != nil {
+		return 0, err
+	}
+	return r.applyTails(tails)
+}
+
+// readContents reads every record file of a store. A file that cannot be read means reopen: Open
+// skips it, so what it holds is not known.
+func readContents(objectsDir string) ([]string, map[string][]byte, error) {
+	files, err := recordFiles(objectsDir)
+	if err != nil {
+		return nil, nil, err
+	}
+	contents := make(map[string][]byte, len(files))
+	for _, p := range files {
+		b, rerr := os.ReadFile(p)
+		if rerr != nil {
+			return nil, nil, fmt.Errorf("%w: %s cannot be read: %v", ErrNeedsReopen, p, rerr)
+		}
+		contents[p] = b
+	}
+	return files, contents, nil
+}
+
+// tail is what follows one file's mark: its new lines and the mark after them.
+type tail struct {
+	path string
+	mark fileMark
+	recs []objectFile
+	at   []span
+	torn int
+}
+
+// scanTails checks every mark against the store's bytes and returns what follows each one, one tail
+// per file. A file shorter than its mark, gone, or whose bytes before the mark hash differently means
+// ErrNeedsReopen. Each file's bytes are hashed once: up to the old mark for the check, then on to the
+// new one. It changes nothing.
+func (r *Registry) scanTails(files []string, contents map[string][]byte) ([]tail, error) {
+	present := map[string]bool{}
 	var tails []tail
 	for _, p := range files {
 		present[p] = true
-		b, rerr := os.ReadFile(p)
-		if rerr != nil {
-			return 0, fmt.Errorf("%w: %s cannot be read: %v", ErrNeedsReopen, p, rerr)
-		}
+		b := contents[p]
 		m, known := r.marks[p]
 		from := int64(0)
+		h := sha256.New()
 		if known {
-			if int64(len(b)) < m.size || sha256.Sum256(b[:m.size]) != m.sum {
-				return 0, fmt.Errorf("%w: %s", ErrNeedsReopen, p)
+			if int64(len(b)) < m.size {
+				return nil, fmt.Errorf("%w: %s is shorter than what was read", ErrNeedsReopen, p)
+			}
+			h.Write(b[:m.size])
+			var sum [32]byte
+			copy(sum[:], h.Sum(nil))
+			if sum != m.sum {
+				return nil, fmt.Errorf("%w: %s changed before the point read", ErrNeedsReopen, p)
 			}
 			from = m.size
 			if m.fragment && from < int64(len(b)) && b[from] != '\n' {
-				return 0, fmt.Errorf("%w: %s: bytes were appended directly onto a line already read", ErrNeedsReopen, p)
+				return nil, fmt.Errorf("%w: %s: bytes were appended directly onto a line already read", ErrNeedsReopen, p)
 			}
 		}
-		ofs, bad, t, size, frag := splitMarked(p, b[from:])
-		nm := fileMark{size: from + size, sum: sha256.Sum256(b[:from+size]), unreadable: m.unreadable + bad, fragment: frag}
+		ofs, at, bad, t, size, frag := splitMarked(p, b[from:], from)
+		h.Write(b[from : from+size])
+		nm := fileMark{size: from + size, unreadable: m.unreadable + bad, fragment: frag}
+		copy(nm.sum[:], h.Sum(nil))
 		if size == 0 && !frag {
 			nm.fragment = m.fragment && from == int64(len(b))
 		}
-		tails = append(tails, tail{path: p, mark: nm, recs: ofs, torn: t})
+		tails = append(tails, tail{path: p, mark: nm, recs: ofs, at: at, torn: t})
 	}
 	for p := range r.marks {
 		if !present[p] {
-			return 0, fmt.Errorf("%w: %s is gone", ErrNeedsReopen, p)
+			return nil, fmt.Errorf("%w: %s is gone", ErrNeedsReopen, p)
 		}
 	}
+	return tails, nil
+}
 
-	// Positions belong to one numbering. If .seq was lost or replaced since this registry read it, a
-	// fresh Open numbers every line again under a new epoch, and positions held here mean nothing in
-	// it. A registry holding nothing numbered yet (an empty store) has nothing to renumber.
-	epoch := r.epoch
-	numbered := len(r.feed) > 0 || len(r.deferred) > 0
-	if numbered && core.ReadSeqMap(filepath.Join(r.dir, seqFileName)).Epoch != epoch {
-		return 0, fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
+// numbered says whether the registry holds positions from the store's numbering. One holding nothing
+// numbered yet (an empty store) has nothing to renumber.
+func (r *Registry) numbered() bool { return len(r.feed) > 0 || len(r.deferred) > 0 }
+
+// checkNumbering: positions belong to one numbering. If .seq was lost or replaced since this registry
+// read it, a fresh Open numbers every line again under a new epoch, and positions held here mean
+// nothing in it.
+func (r *Registry) checkNumbering() error {
+	if r.numbered() && core.ReadSeqMap(filepath.Join(r.dir, seqFileName)).Epoch != r.epoch {
+		return r.numberingChanged()
 	}
+	return nil
+}
 
-	// Everything that can fail comes first - collecting the new lines, issuing their positions (which
-	// writes .seq under the store's lock when lines arrived without one), reading the root - and the
-	// registry is changed only after all of it succeeded. A Refresh that fails changes nothing, so the
-	// next one reads the same lines again (kton-review F1 on #339: marks moved before a failed position
-	// write lost those lines for good).
+// numberingChanged says which way the numbering differs (kton-review nit on #340): a .seq with another
+// epoch was replaced; a missing or unreadable one, or one without an epoch, reads as a new random
+// numbering on every read, so the store has no persisted numbering to refresh against.
+func (r *Registry) numberingChanged() error {
+	p := filepath.Join(r.dir, seqFileName)
+	var on struct {
+		Epoch string         `json:"epoch"`
+		Seq   map[string]int `json:"seq"`
+	}
+	if b, err := os.ReadFile(p); err != nil || json.Unmarshal(b, &on) != nil || on.Seq == nil || on.Epoch == "" {
+		return fmt.Errorf("%w: the store has no persisted numbering (no readable %s with an epoch), and only a numbering a writer persisted can be refreshed", ErrNeedsReopen, seqFileName)
+	}
+	return fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
+}
+
+// applyTails applies what scanTails found. Everything that can fail comes first - collecting the new
+// lines, issuing their positions (which writes .seq under the store's lock when lines arrived without
+// one), reading the root - and the registry is changed only after all of it succeeded. A Refresh that
+// fails changes nothing, so the next one reads the same lines again (kton-review F1 on #339: marks
+// moved before a failed position write lost those lines for good).
+func (r *Registry) applyTails(tails []tail) (int, error) {
+	epoch := r.epoch
+	numbered := r.numbered()
 	own := map[string]map[string]int{}
 	for p, m := range r.own {
 		own[p] = map[string]int{}
@@ -242,9 +337,9 @@ func (r *Registry) Refresh() (int, error) {
 			r.epoch = epoch
 			return 0, err
 		}
-		if numbered && r.epoch != epoch { // replaced between the check above and the read under the lock
+		if numbered && r.epoch != epoch { // replaced between the check and the read under the lock
 			r.epoch = epoch
-			return 0, fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
+			return 0, r.numberingChanged()
 		}
 		for i := range pending {
 			pending[i].Seq = seqs[core.EnvelopeKey(pending[i].Envelope)]

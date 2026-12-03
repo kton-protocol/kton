@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **nekton `Open`: a persisted snapshot, so a new process does not settle the whole history again**
+  (kton-coordination 03.12., open cost step 3b; format picked by kton-review). After a whole-store
+  `Open` of a store of at least 1 MiB, the settled state is kept in the user's cache directory
+  (`kton/nekton-open/`), with the same per-file marks `Refresh` uses. The next `Open` of that store
+  restores it and settles only the lines after the marks. The snapshot holds derived data only
+  (positions, ids, the index maps, the deferred state, counters) and, per record, where its bytes are
+  in the store; every envelope is parsed from the store's own bytes, which the marks' sha256 has just
+  covered. A snapshot is used only if every file still hashes to its mark, the numbering (`.seq`) has
+  the same epoch, every line it points at is a whole line carrying the claimId the snapshot says, the
+  snapshot file's own sha256 matches, and it was written by the same build under the same rules;
+  anything else is a full `Open`, which writes a fresh snapshot. A build is identified by
+  kton.dev/nekton's module version and checksum (and a replacement's); where the code has no module
+  checksum (nekton replaced by a local tree or a go.work, a development build) the executable's size
+  and modification time are added, and a build that cannot be identified reads no snapshot. On 10,000 claims: a full `Open` ~0.8
+  s, an `Open` from the snapshot ~0.15-0.2 s; the bulk is parsing the store's lines. Off on wasm, with
+  `KTON_NO_CACHE=1`, and for smaller stores. Tests compare an `Open` from a snapshot with a full `Open`
+  at every cut of an adversarial store, line by line, across torn lines and after a `Refresh`, and
+  check that a wrong offset, a line swapped with another, a span inside a line, a damaged snapshot, a
+  changed store, a replaced numbering or another store's snapshot each end in a full `Open`; the whole
+  registry suite also passes with every store snapshotted (`KTON_SNAPSHOT_ALL=1`). `Refresh` now
+  hashes each file once instead of twice, and says "the store has no persisted numbering" when `.seq`
+  is missing or unreadable: `Refresh` needs a numbering a writer persisted, so a read-only registry
+  over a store without one (`OpenUnion` of a fresh clone) always reopens (kton-review on #340).
 - **nekton `Registry.Refresh()`: a replaced numbering means reopen.** Positions come from the store's
   numbering (`.seq` and its epoch). If that was lost or replaced after the registry read it (deleted,
   unreadable, restored from a backup), a fresh Open numbers every line again under a new epoch, but
