@@ -531,7 +531,17 @@ func authorConvenience(args []string) error {
 		if isNew {
 			msg("indexed foton %s  (registry now holds %d fotons)\n", id, r.Len())
 		} else if statement == "v1" {
-			msg("already present: foton %s - your signature was added to it (foton/v1)\n", id)
+			// The stored record may carry other locators (recorded elsewhere, or at another commit):
+			// same id, other payload bytes, so Add did not take our signature. Sign the stored payload.
+			_, added, err := r.CoSign(id, priv)
+			if err != nil {
+				return err
+			}
+			if added {
+				msg("already present: foton %s - your signature was added to it (foton/v1)\n", id)
+			} else {
+				msg("already present: foton %s - it already carries your signature (foton/v1)\n", id)
+			}
 		} else {
 			// A foton is IMMUTABLE and content-addressed: an identical descriptor derives the same id, so a
 			// re-run dedups to the existing object (your signature is NOT merged in — the foton keeps its
