@@ -142,6 +142,7 @@ func (r *Registry) appendLine(path string, of objectFile) error {
 	if err := appendSubnekton(path, of); err != nil {
 		return err
 	}
+	r.noteOwnLine(path, of)
 	if r.batch != nil {
 		if _, ok := r.batch.lines[path]; ok {
 			r.batch.lines[path] = append(r.batch.lines[path], of)

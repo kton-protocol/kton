@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **nekton `Registry.Refresh()`: read only what was appended** (kton-coordination 03.12., open cost
+  step 3; design reviewed by kton-review). A registry from `Open` keeps, per store file, how far it read
+  and the sha256 of those bytes. `Refresh` re-hashes each file up to that mark and settles only the
+  lines after it, all files' new lines in one pass, then retries what was deferred; lines the registry
+  wrote itself are not applied twice. If any file changed before its mark (shorter, gone, or other
+  bytes) it returns `ErrNeedsReopen` and leaves the registry as it was. On 10,000 claims: Open ~0.7 s,
+  Refresh with nothing new ~0.02 s, with 100 new lines ~0.05 s. A refreshed registry answers exactly as
+  a fresh Open of the same store; a test cuts an adversarial store at every line and compares
+  everything a reader can ask. That test also found that settle, run on top of held state, indexed a
+  co-signature of a deferred claim on its own and lost the deferred line's signature; settle now unions
+  such a line into the deferred record, as Add does. Only a whole-store `Open` can be refreshed:
+  `OpenUnion`, `OpenUnionKeep`, `OpenExcluding` and `OpenForWrite` refuse, so kton-cockpit, which reads
+  through the unions, gains from this only once unions are covered.
 - **A nekton open canonicalizes each stored claim once** (kton-coordination 03.12., the cost of an
   open per record). Reading a claim checked its payload with `CanonJSON` and then derived its id with
   `CanonJSON` again, and parsed its predicate twice. `claim.ParseEnvelopeID` returns the statement and
