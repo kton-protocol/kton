@@ -335,8 +335,16 @@ type Registry struct {
 	// torn last pieces counted as unreadable now, lines this registry appended itself since, whether
 	// positions are persisted, and the two halves of Dropped: refused lines, and the lines of each
 	// claim still deferred.
-	marks         map[string]fileMark
-	fromSnapshot  bool // this registry was restored from a snapshot (snapshot.go), not read in full
+	marks        map[string]fileMark
+	fromSnapshot bool // this registry was restored from a snapshot (snapshot.go), not read in full
+	// A union of several sources (or one with a keep filter) reads each source's objects dir; it
+	// numbers its records itself, in settle order, and is refreshed against all of them (refresh.go).
+	sources   []string
+	union     bool
+	unionKeep func(id string) bool
+	// memSeq is the numbering of a read-only one-source registry whose store has no persisted .seq:
+	// it lives here, so a Refresh continues it instead of starting a new one.
+	memSeq        *core.SeqMap
 	torn          map[string]int
 	own           map[string]map[string]int
 	persistSeqs   bool
@@ -403,6 +411,11 @@ func Open(dir string) (*Registry, error) { return openAt(dir, true) }
 // claim id and chain-settled. A single source is simply read (never mkdir'd, so a read-only peer or
 // --source cannot fail the open or be mutated); multiple sources realize SPEC Clause 11's "union of
 // accessible registries" for a reader, with no copy. The result is read-only (no records are persisted).
+//
+// Positions: one source whose .seq a writer persisted reports that store's own positions and epoch
+// (nekton mirror, plankton show and per-source feeds rely on them). One source without one, and every
+// union of several sources, is numbered by the union itself under a fresh epoch per open. Every union
+// can be brought up to date with Refresh (refresh.go says what it keeps).
 func OpenUnion(dirs ...string) (*Registry, error) { return openUnion(nil, dirs) }
 
 // openUnion is OpenUnion, holding only the lines whose claim id keep names when keep is given.
@@ -428,16 +441,30 @@ func openUnion(keep func(id string) bool, dirs []string) (*Registry, error) {
 	// A union whose result depends on argument order is not a union, and §11-§12 promise a
 	// conflict-free set union. Settling once over everything makes the operation commutative.
 	u := newRegistry(dirs[0])
+	u.union, u.unionKeep = true, keep
+	u.marks, u.torn = map[string]fileMark{}, map[string]int{}
 	var pending []Record
 	for _, d := range dirs {
 		objects := filepath.Join(d, "objects")
 		if err := checkStoreFormat(d, objects); err != nil {
 			return nil, err
 		}
-		recs, bad, err := readStore(objects)
+		recs, bad, marks, torn, _, err := readStoreMarked(objects)
 		if err != nil {
 			return nil, err
 		}
+		for p, m := range marks {
+			if _, twice := u.marks[p]; twice {
+				u.marks = nil // a source named twice: its files would be read twice by a Refresh
+			}
+			if u.marks != nil {
+				u.marks[p] = m
+			}
+			if torn[p] > 0 && u.torn != nil {
+				u.torn[p] = torn[p]
+			}
+		}
+		u.sources = append(u.sources, objects)
 		u.unreadable += bad // a line lost in ANY source makes the union incomplete
 		for _, rec := range recs {
 			rec.Seq = 0 // a source's own positions mean nothing in a union view; settle numbers them
@@ -582,8 +609,14 @@ func openAtExcept(dir string, create bool, skip func(path string) bool) (*Regist
 	for _, rec := range pending {
 		keys = append(keys, core.EnvelopeKey(rec.Envelope))
 	}
-	seqs, err := r.resolveSeqs(keys, create)
-	if err != nil {
+	var seqs map[string]int
+	if !create && skip == nil && !seqPersisted(filepath.Join(dir, seqFileName)) {
+		// A read-only read of a store with no persisted numbering (a fresh clone): number in memory, as
+		// resolveSeqs does, but keep the numbering, so Refresh can continue it.
+		m := core.ReadSeqMap(filepath.Join(dir, seqFileName))
+		m.Assign(keys)
+		r.epoch, r.memSeq, seqs = m.Epoch, &m, m.Seq
+	} else if seqs, err = r.resolveSeqs(keys, create); err != nil {
 		return nil, err
 	}
 	for i := range pending {

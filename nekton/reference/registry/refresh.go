@@ -166,22 +166,31 @@ func readStoreMarked(objectsDir string) (recs []Record, unreadable int, marks ma
 	return recs, unreadable, marks, torn, src, nil
 }
 
-// Refresh brings the registry up to date with what was appended to its store since it last read it,
-// and reports how many record lines it applied. Lines this registry wrote itself (Add, Write) were
-// applied when it wrote them and are not applied twice. It returns ErrNeedsReopen, with the registry
-// unchanged, if the store changed before any point already read or its numbering changed, and refuses
-// a registry that is not a whole read of one store: a write registry (OpenForWrite), a union of
-// several stores, or a read that left scopes out.
+// Refresh brings the registry up to date with what was appended to its store, or to its sources for
+// a union, since it last read them, and reports how many record lines it applied. Lines this registry
+// wrote itself (Add, Write) were applied when it wrote them and are not applied twice. It returns
+// ErrNeedsReopen, with the registry unchanged, if a store or source changed before any point already
+// read (rewritten, shortened, gone) or its numbering changed. It refuses a write registry
+// (OpenForWrite), a read that left scopes out (OpenExcluding), and a union that names one source twice.
 //
-// Refresh needs a numbering a writer persisted (.seq): positions held here are only valid within it.
-// A read-only registry over a store that has none - OpenUnion of one fresh clone, whose .seq is not
-// committed, as kton-cockpit reads federated sources - numbers in memory, a fresh Open numbers again,
-// and every Refresh returns ErrNeedsReopen.
+// Positions after a Refresh, by how the registry was opened:
+//   - Open, or OpenUnion of one source whose .seq a writer persisted: the store's own positions and
+//     epoch, as a fresh open reports them. If that numbering was replaced since, ErrNeedsReopen.
+//   - OpenUnion of one source without a persisted .seq (a fresh clone, as kton-cockpit reads
+//     federated sources): the registry numbers in memory and Refresh continues that numbering; nothing
+//     is written into the source.
+//   - OpenUnion of several sources, or OpenUnionKeep: the union numbers records as it indexes them,
+//     and Refresh numbers new ones above everything it holds.
+//
+// In the last two cases a fresh open numbers again under a new epoch, while Refresh keeps the epoch:
+// every record delivered before keeps its position, and a cursor taken before a Refresh, passed to
+// Records(since) after it, yields exactly what the Refresh added. A union's source list is fixed when
+// it is opened; to add a source, open a new union.
 func (r *Registry) Refresh() (int, error) {
 	if r.marks == nil {
 		return 0, fmt.Errorf("Refresh: this registry is not a whole read of one store (a union of several, an exclusion or a write registry); open the store again instead")
 	}
-	files, contents, err := readContents(r.objectsDir)
+	files, contents, err := readContents(r.storeDirs()...)
 	if err != nil {
 		return 0, err
 	}
@@ -197,10 +206,14 @@ func (r *Registry) Refresh() (int, error) {
 
 // readContents reads every record file of a store. A file that cannot be read means reopen: Open
 // skips it, so what it holds is not known.
-func readContents(objectsDir string) ([]string, map[string][]byte, error) {
-	files, err := recordFiles(objectsDir)
-	if err != nil {
-		return nil, nil, err
+func readContents(objectsDirs ...string) ([]string, map[string][]byte, error) {
+	var files []string
+	for _, d := range objectsDirs {
+		fs, err := recordFiles(d)
+		if err != nil {
+			return nil, nil, err
+		}
+		files = append(files, fs...)
 	}
 	contents := make(map[string][]byte, len(files))
 	for _, p := range files {
@@ -267,6 +280,14 @@ func (r *Registry) scanTails(files []string, contents map[string][]byte) ([]tail
 	return tails, nil
 }
 
+// storeDirs are the objects directories this registry reads: its sources for a union, else its own.
+func (r *Registry) storeDirs() []string {
+	if r.sources != nil {
+		return r.sources
+	}
+	return []string{r.objectsDir}
+}
+
 // numbered says whether the registry holds positions from the store's numbering. One holding nothing
 // numbered yet (an empty store) has nothing to renumber.
 func (r *Registry) numbered() bool { return len(r.feed) > 0 || len(r.deferred) > 0 }
@@ -275,6 +296,9 @@ func (r *Registry) numbered() bool { return len(r.feed) > 0 || len(r.deferred) >
 // read it, a fresh Open numbers every line again under a new epoch, and positions held here mean
 // nothing in it.
 func (r *Registry) checkNumbering() error {
+	if r.union || r.memSeq != nil {
+		return nil // numbered by this registry itself, not by a store
+	}
 	if r.numbered() && core.ReadSeqMap(filepath.Join(r.dir, seqFileName)).Epoch != r.epoch {
 		return r.numberingChanged()
 	}
@@ -286,14 +310,21 @@ func (r *Registry) checkNumbering() error {
 // numbering on every read, so the store has no persisted numbering to refresh against.
 func (r *Registry) numberingChanged() error {
 	p := filepath.Join(r.dir, seqFileName)
+	if !seqPersisted(p) {
+		return fmt.Errorf("%w: the store has no persisted numbering (no readable %s with an epoch), and only a numbering a writer persisted can be refreshed", ErrNeedsReopen, seqFileName)
+	}
+	return fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
+}
+
+// seqPersisted says whether a store has a numbering a writer persisted: a readable .seq with an epoch.
+// ReadSeqMap reads anything else as a new, random numbering.
+func seqPersisted(p string) bool {
 	var on struct {
 		Epoch string         `json:"epoch"`
 		Seq   map[string]int `json:"seq"`
 	}
-	if b, err := os.ReadFile(p); err != nil || json.Unmarshal(b, &on) != nil || on.Seq == nil || on.Epoch == "" {
-		return fmt.Errorf("%w: the store has no persisted numbering (no readable %s with an epoch), and only a numbering a writer persisted can be refreshed", ErrNeedsReopen, seqFileName)
-	}
-	return fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
+	b, err := os.ReadFile(p)
+	return err == nil && json.Unmarshal(b, &on) == nil && on.Seq != nil && on.Epoch != ""
 }
 
 // applyTails applies what scanTails found. Everything that can fail comes first - collecting the new
@@ -327,12 +358,21 @@ func (r *Registry) applyTails(tails []tail) (int, error) {
 		}
 		unreadable += t.mark.unreadable + t.torn
 	}
-	if len(pending) > 0 {
+	if len(pending) > 0 && !r.union { // a union's new records get positions as settle indexes them
 		keys := make([]string, 0, len(pending))
 		for _, rec := range pending {
 			keys = append(keys, core.EnvelopeKey(rec.Envelope))
 		}
-		seqs, err := r.resolveSeqs(keys, r.persistSeqs)
+		var seqs map[string]int
+		var err error
+		if r.memSeq != nil {
+			// The registry's own numbering, continued. Positions it issues before a later step fails
+			// are the ones the next Refresh issues to the same lines again.
+			r.memSeq.Assign(keys)
+			seqs = r.memSeq.Seq
+		} else {
+			seqs, err = r.resolveSeqs(keys, r.persistSeqs)
+		}
 		if err != nil {
 			r.epoch = epoch
 			return 0, err
@@ -345,9 +385,12 @@ func (r *Registry) applyTails(tails []tail) (int, error) {
 			pending[i].Seq = seqs[core.EnvelopeKey(pending[i].Envelope)]
 		}
 	}
-	root, err := readRoot(r.objectsDir)
-	if err != nil {
-		return 0, err
+	root := r.root
+	if !r.union { // a union has no root of its own
+		var err error
+		if root, err = readRoot(r.objectsDir); err != nil {
+			return 0, err
+		}
 	}
 
 	// From here on nothing fails.
@@ -360,14 +403,23 @@ func (r *Registry) applyTails(tails []tail) (int, error) {
 		// seed or prev a claim that is new in another file). Then the old deferred state: whatever
 		// waited for a record that has just been indexed is retried, and so on down the chain.
 		before := len(r.records)
+		r.keep = r.unionKeep // OpenUnionKeep's filter holds for the tail as it held on open
 		r.settle(pending)
 		for _, rec := range append([]Record(nil), r.records[before:]...) {
 			r.settleDeferred(rec.ClaimID)
 		}
+		r.keep = nil
 		r.dropped = r.refusedLines + r.deferredLineCount()
 	}
 	// Read whole, as Open reads them after settling: small, and never feeding into a record's validity.
-	r.material = readAllMaterialExcept(r.objectsDir, nil)
+	if r.union {
+		r.material = map[string][]VerificationMaterial{}
+		for _, d := range r.sources {
+			mergeMaterial(r.material, readAllMaterial(d))
+		}
+	} else {
+		r.material = readAllMaterialExcept(r.objectsDir, nil)
+	}
 	r.root = root
 	return len(pending), nil
 }
