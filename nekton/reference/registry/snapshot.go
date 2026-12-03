@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -45,8 +46,8 @@ import (
 //
 // Where: os.UserCacheDir()/kton/nekton-open/<store>.<rules>.snap - not in the store, which is
 // committed and copied between machines; a snapshot is the reader's own state. <store> is a hash of
-// the store's absolute path, <rules> a hash of snapshotRules and this build's version of
-// kton.dev/nekton, so a snapshot written by another build is never read. Disabled on wasm, by
+// the store's absolute path, <rules> identifies snapshotRules and this build's kton.dev/nekton code
+// (rulesID says exactly how), so a snapshot written by another build is never read. Disabled on wasm, by
 // KTON_NO_CACHE=1, and for stores under snapshotMinBytes, which open fast without one. Audit paths
 // (verify --store, RefusedLines, ReadPosition) never read a snapshot.
 
@@ -72,12 +73,32 @@ var snapshotDir = func() (string, error) {
 
 const snapshotMagic = "nekton open snapshot\n"
 
-// rulesID names the rules a snapshot was written under: snapshotRules and this build's version of
-// kton.dev/nekton (its module version, or the VCS revision of a development build).
+// rulesID names the rules and the build a snapshot was written under, or "" when the build cannot
+// be told apart from others, and then no snapshot is read or written. It hashes snapshotRules and the
+// kton.dev/nekton code this binary holds: its module path, version and checksum, and those of a
+// replacement. Code without a module checksum - nekton replaced by a local tree or a go.work (how
+// kton-cockpit builds against a kton checkout), a development build, a test binary - is not pinned by
+// its version: two such builds of different code report the same one (kton-review F1 on #341). For
+// those the executable's own size and modification time are hashed too, so a rebuilt binary never
+// reads its predecessor's snapshot.
 func rulesID() string {
+	bi, _ := debug.ReadBuildInfo()
+	return rulesFor(bi, func() (string, os.FileInfo, error) {
+		exe, err := os.Executable()
+		if err != nil {
+			return "", nil, err
+		}
+		fi, err := os.Stat(exe)
+		return exe, fi, err
+	})
+}
+
+// rulesFor is rulesID for a given build and executable, apart for tests.
+func rulesFor(bi *debug.BuildInfo, executable func() (string, os.FileInfo, error)) string {
 	h := sha256.New()
 	h.Write([]byte(snapshotRules))
-	if bi, ok := debug.ReadBuildInfo(); ok {
+	pinned := false
+	if bi != nil {
 		mod := &bi.Main
 		for _, d := range bi.Deps {
 			if d.Path == "kton.dev/nekton" {
@@ -85,11 +106,23 @@ func rulesID() string {
 			}
 		}
 		h.Write([]byte("\x00" + mod.Path + "\x00" + mod.Version + "\x00" + mod.Sum))
+		pinned = mod.Sum != ""
+		if rep := mod.Replace; rep != nil {
+			h.Write([]byte("\x00=>" + rep.Path + "\x00" + rep.Version + "\x00" + rep.Sum))
+			pinned = rep.Sum != ""
+		}
 		for _, s := range bi.Settings {
 			if s.Key == "vcs.revision" || s.Key == "vcs.modified" {
 				h.Write([]byte("\x00" + s.Key + "=" + s.Value))
 			}
 		}
+	}
+	if !pinned {
+		exe, fi, err := executable()
+		if err != nil {
+			return ""
+		}
+		h.Write([]byte(fmt.Sprintf("\x00exe=%s\x00%d\x00%d", exe, fi.Size(), fi.ModTime().UnixNano())))
 	}
 	return hex.EncodeToString(h.Sum(nil)[:6])
 }
@@ -101,13 +134,17 @@ func snapshotPath(dir string) (path, abs, prefix string, ok bool) {
 	if err != nil {
 		return "", "", "", false
 	}
+	rules := rulesID()
+	if rules == "" {
+		return "", "", "", false
+	}
 	abs, err = filepath.Abs(dir)
 	if err != nil {
 		return "", "", "", false
 	}
 	sum := sha256.Sum256([]byte(abs))
 	prefix = filepath.Join(sd, hex.EncodeToString(sum[:16]))
-	return prefix + "." + rulesID() + ".snap", abs, prefix, true
+	return prefix + "." + rules + ".snap", abs, prefix, true
 }
 
 type snapFile struct {

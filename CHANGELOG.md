@@ -12,7 +12,10 @@
   covered. A snapshot is used only if every file still hashes to its mark, the numbering (`.seq`) has
   the same epoch, every line it points at is a whole line carrying the claimId the snapshot says, the
   snapshot file's own sha256 matches, and it was written by the same build under the same rules;
-  anything else is a full `Open`, which writes a fresh snapshot. On 10,000 claims: a full `Open` ~0.8
+  anything else is a full `Open`, which writes a fresh snapshot. A build is identified by
+  kton.dev/nekton's module version and checksum (and a replacement's); where the code has no module
+  checksum (nekton replaced by a local tree or a go.work, a development build) the executable's size
+  and modification time are added, and a build that cannot be identified reads no snapshot. On 10,000 claims: a full `Open` ~0.8
   s, an `Open` from the snapshot ~0.15-0.2 s; the bulk is parsing the store's lines. Off on wasm, with
   `KTON_NO_CACHE=1`, and for smaller stores. Tests compare an `Open` from a snapshot with a full `Open`
   at every cut of an adversarial store, line by line, across torn lines and after a `Refresh`, and

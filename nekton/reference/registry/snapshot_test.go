@@ -7,7 +7,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"testing"
+	"time"
 
 	"kton.dev/plankton/core"
 )
@@ -232,6 +234,34 @@ func TestSnapshotFallsBackToAFullOpen(t *testing.T) {
 			b[10] ^= 1
 			os.WriteFile(p, b, 0o644)
 		}, false},
+		{"a signature's keyid changed, the line still whole and of the same claim", func(t *testing.T, dir string) {
+			// kton-review on #341: only the prefix hash sees this; the line still parses under its id
+			p := sched[0].path(dir)
+			b, _ := os.ReadFile(p)
+			i := bytes.Index(b, []byte(`"keyid":"`)) + len(`"keyid":"`)
+			if b[i] == '0' {
+				b[i] = '1'
+			} else {
+				b[i] = '0'
+			}
+			os.WriteFile(p, b, 0o644)
+		}, false},
+		{"a snapshot damaged where it still decodes", func(t *testing.T, dir string) {
+			// a signer's keyid, a map key in the snapshot: only the snapshot's own checksum sees it
+			var of objectFile
+			b, _ := os.ReadFile(sched[0].path(dir))
+			if err := parseRecordLine(string(bytes.SplitN(b, []byte("\n"), 2)[0]), &of); err != nil {
+				t.Fatal(err)
+			}
+			path, _, _, _ := snapshotPath(dir)
+			sb, _ := os.ReadFile(path)
+			i := bytes.Index(sb, []byte(of.Envelope.Signatures[0].KeyID))
+			if i < 0 {
+				t.Fatal("no keyid in the snapshot")
+			}
+			sb[i] ^= 1
+			os.WriteFile(path, sb, 0o600)
+		}, false},
 		{"a store file removed", func(t *testing.T, dir string) { os.Remove(sched[0].path(dir)) }, false},
 		{"the numbering replaced", func(t *testing.T, dir string) {
 			p := filepath.Join(dir, seqFileName)
@@ -327,5 +357,49 @@ func TestRefreshAfterASnapshotOpen(t *testing.T) {
 	}
 	if got, want := registryState(t, r), fullState(t, dir); got != want {
 		t.Fatalf("Refresh after an Open from the snapshot differs from a full Open:\n%s", diffLines(got, want))
+	}
+}
+
+type fakeExe struct {
+	os.FileInfo
+	size int64
+	mod  time.Time
+}
+
+func (f fakeExe) Size() int64        { return f.size }
+func (f fakeExe) ModTime() time.Time { return f.mod }
+
+// kton-review F1 on #341: a build that replaces nekton with a local tree reports nekton's required
+// version and no checksum, whatever code the tree holds. Such builds must not share a rules id.
+func TestRulesIDTellsBuildsApart(t *testing.T) {
+	exe := func(size int64, mod time.Time) func() (string, os.FileInfo, error) {
+		return func() (string, os.FileInfo, error) { return "/bin/kc", fakeExe{size: size, mod: mod}, nil }
+	}
+	noExe := func() (string, os.FileInfo, error) { return "", nil, errors.New("no executable") }
+	t0 := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	replaced := func(path string) *debug.BuildInfo {
+		return &debug.BuildInfo{Main: debug.Module{Path: "kton.dev/cockpit"}, Deps: []*debug.Module{{
+			Path: "kton.dev/nekton", Version: "v0.5.3", Replace: &debug.Module{Path: path, Version: "(devel)"},
+		}}}
+	}
+	pinned := func(version, sum string) *debug.BuildInfo {
+		return &debug.BuildInfo{Main: debug.Module{Path: "kton.dev/cockpit"}, Deps: []*debug.Module{{
+			Path: "kton.dev/nekton", Version: version, Sum: sum,
+		}}}
+	}
+	if rulesFor(replaced("../kton/nekton/reference"), exe(1, t0)) == rulesFor(replaced("../kton/nekton/reference"), exe(1, t0.Add(time.Second))) {
+		t.Error("two builds against a local nekton tree, rebuilt in between, share a rules id")
+	}
+	if rulesFor(replaced("../a"), exe(1, t0)) == rulesFor(replaced("../b"), exe(1, t0)) {
+		t.Error("builds against two different replacements share a rules id")
+	}
+	if rulesFor(replaced("../a"), noExe) != "" {
+		t.Error("a build that cannot be told apart reads snapshots")
+	}
+	if rulesFor(pinned("v0.5.3", "h1:a"), noExe) == "" || rulesFor(pinned("v0.5.3", "h1:a"), exe(1, t0)) != rulesFor(pinned("v0.5.3", "h1:a"), exe(2, t0.Add(time.Hour))) {
+		t.Error("a build pinned by nekton's module checksum depends on its executable")
+	}
+	if rulesFor(pinned("v0.5.3", "h1:a"), noExe) == rulesFor(pinned("v0.5.4", "h1:b"), noExe) {
+		t.Error("two nekton versions share a rules id")
 	}
 }
