@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **nekton `Registry.Refresh()` for unions** (open cost, step 3c; design reviewed by kton-review).
+  `OpenUnion` and `OpenUnionKeep` now keep a mark per source file and their source list, so a held
+  union reads only what was appended to its sources. A union numbers its records itself: a Refresh
+  keeps the epoch, every record delivered before keeps its position, new ones are numbered above, and
+  a cursor taken before a Refresh yields exactly what it added. A keep filter holds for the new lines,
+  material is merged from every source again, and nothing is written into a source. `OpenUnion` of one
+  source keeps the store's own positions and epoch when a writer persisted its `.seq` (as before; nekton
+  mirror, plankton show and per-source feeds rely on them); without one (a fresh clone) it now keeps
+  its in-memory numbering, so it can be refreshed where every Refresh used to reopen. A source that is
+  gone or rewritten means `ErrNeedsReopen`; a union naming one source twice can't be refreshed. On a
+  union over 10,000 claims: open ~0.66 s, Refresh with nothing new ~0.016 s, with 100 new lines ~0.027 s.
+  This serves long-lived holders (kton-cockpit's MCP index, listener, watcher); a CLI command is its
+  own process and still opens its union in full. Tests compare a refreshed union with a fresh union
+  open at every cut of the adversarial schedule spread over two and three sources (the same line in two
+  sources, a seed in one and its child in another), line by line, with a keep filter, and for one
+  source with and without `.seq`; positions are checked against the cursor rules above.
 - **nekton `Open`: a persisted snapshot, so a new process does not settle the whole history again**
   (kton-coordination 03.12., open cost step 3b; format picked by kton-review). After a whole-store
   `Open` of a store of at least 1 MiB, the settled state is kept in the user's cache directory

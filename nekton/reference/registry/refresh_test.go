@@ -330,12 +330,16 @@ func TestRefreshRefusesPartialRegistries(t *testing.T) {
 	if _, err := Open(other); err != nil {
 		t.Fatal(err)
 	}
+	l := refreshSchedule(t)[1]
+	appendText(t, l.path(dir), l.text+"\n")
 	opens := map[string]func() (*Registry, error){
 		"OpenForWrite": func() (*Registry, error) { return OpenForWrite(dir) },
 		"OpenExcluding": func() (*Registry, error) {
 			return OpenExcluding(dir, "sha256:"+strings.Repeat("a", 64))
 		},
-		"OpenUnion": func() (*Registry, error) { return OpenUnion(dir, other) },
+		// A union is refreshable (union_refresh_test.go), but not one that names a source twice: a
+		// Refresh would read that source's files twice.
+		"OpenUnion of one source twice": func() (*Registry, error) { return OpenUnion(dir, other, dir) },
 	}
 	for name, open := range opens {
 		r, err := open()
