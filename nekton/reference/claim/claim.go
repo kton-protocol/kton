@@ -153,6 +153,26 @@ func ParseEnvelope(env core.Envelope) (*Statement, []byte, error) {
 	return &st, pb, nil
 }
 
+// ParseEnvelopeID is ParseEnvelope that also returns the claim id, canonicalizing the payload once:
+// ParseEnvelope's gate already computes the canonical form, and ClaimID computed it again, so every
+// read of a stored claim paid for it twice (kton-coordination 03.12., the open cost per record). The
+// id is exactly ClaimID(payload) for every payload ParseEnvelope accepts.
+func ParseEnvelopeID(env core.Envelope) (*Statement, []byte, string, error) {
+	pb, err := env.PayloadBytes()
+	if err != nil {
+		return nil, nil, "", err
+	}
+	c, err := core.CanonJSON(pb)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("claim payload is not valid canonical JSON: %w", err)
+	}
+	var st Statement
+	if err := json.Unmarshal(pb, &st); err != nil {
+		return nil, nil, "", err
+	}
+	return &st, pb, core.HashBytes(c), nil
+}
+
 // ParsePredicate parses the claim body for indexing/enforcement.
 func (st *Statement) ParsePredicate() (*Predicate, error) {
 	var p Predicate
