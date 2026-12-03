@@ -17,12 +17,13 @@ import (
 
 	"kton.dev/plankton/core"
 	"kton.dev/plankton/registry"
+	"kton.dev/plankton/vocab"
 )
 
 const (
 	rdfNsPK    = "https://kton.dev/o/"
 	rdfNsAgent = "https://kton.dev/agent/"
-	rdfNsNK    = "https://kton.dev/v/"
+	rdfNsNK    = vocab.NS
 	rdfNsProv  = "http://www.w3.org/ns/prov#"
 	rdfNsRDFS  = "http://www.w3.org/2000/01/rdf-schema#"
 )
