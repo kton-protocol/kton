@@ -256,6 +256,8 @@ func spectrumCheck(args []string) error {
 			fmt.Printf("  %-24s not fulfilled (every producer of the reference is a conditional foton - a fulfilment cannot rest on one)\n", m.Name)
 		case spectrum.CandidateConditional:
 			fmt.Printf("  %-24s not fulfilled (every producer of the candidate is a conditional foton - a fulfilment cannot rest on one)\n", m.Name)
+		case spectrum.NormalizedEmpty:
+			fmt.Printf("  %-24s not fulfilled (the normalizer maps the reference to empty content - the match compares nothing)\n", m.Name)
 		case spectrum.Identical:
 			fmt.Printf("  %-24s fulfilled (identical)\n", m.Name)
 		case spectrum.Via:

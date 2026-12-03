@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+- **`spectrum check` refuses an empty reference** (cockpit-verticleformat, nonmem@7.5.0 qualification
+  T41). A member whose reference output is the empty content (zero bytes, `sha256:e3b0c442…`) was
+  "identical" to any run that writes nothing, so it counted as fulfilled with nothing compared. SPEC
+  §10 now says a conforming check MUST refuse such a spectrum, and `spectrum.Check` does, naming the
+  members (`spectrum.EmptyContent`). The same hole one step further: a match that holds only because the
+  normalizer maps the reference to the empty content gets the new status `normalized-empty`, which is
+  not fulfilment.
+- **`registry.(*Registry).CoSign(id, priv)`** (plankton; kton-cockpit kernel ask 1). Adds a signature
+  over the STORED payload of a foton the registry holds. Two authors of the same work can hold
+  different carried fields (a foton/v0 output `uri`: another repo, another commit), so the same id with
+  other payload bytes; `Add` merges signatures only over identical bytes and answered such an envelope
+  "already there" without recording its signature. CoSign refuses an id the registry does not hold and
+  stored bytes that derive another id, keeps the stored carried fields, checks the result on what the
+  store holds, and reports whether a signature was added (false when the key already signs it).
+  `plankton author --statement v1 --add` uses it, so "your signature was added" is now true when it
+  says so. kton-cockpit can delete its copy of this logic.
+- **A union reader with a keep filter, and a stamp for it** (both kernels; kton-cockpit kernel ask 2).
+  `registry.OpenUnionKeep(keep, dirs...)` is `OpenUnion` holding only the records whose id `keep` names
+  (a pinned query run's dataset, kton-cockpit ADR-020), over the sources as they are, with no copy;
+  a single source is filtered too; nekton filters on the id admission derives (a line may store none);
+  a nekton claim whose seed is not kept stays unresolved, as it
+  would in a store holding only the kept records. `registry.UnionStamp(dirs...)` returns each source's
+  `ReadPosition` keyed by absolute path and one digest over them (`core.StampOf`): unchanged stamp,
+  unchanged union, independent of source order. kton-cockpit can drop its `union-<stamp>` copies and
+  their sweeping.
+- **`registry.(*Registry).ChainPositions()`** (nekton; kton-cockpit kernel ask 3). Each claim's place in
+  its scope's chain, from the chain the registry settled: a seed is 0, a scoped claim one more than its
+  prev, a fork shares a position; a deferred or unscoped claim has none; a registry from OpenForWrite
+  (only the loaded scopes) is refused. kton-cockpit's index can store
+  what the kernel says instead of counting chains itself. Which claim *replaces* or retires another
+  stays the application's rule (it depends on trusted signers and templates, which the kernel does not
+  hold).
+- **`keys.Generate(name, opts)`** (plankton `keys`; kton-cockpit kernel ask 4b). Writes a new Ed25519
+  keypair as `name.key` (0600: hex seed, or the encrypted OpenSSH form) and `name.pub`, refuses an
+  existing identity without `Force`, and rolls back its own write to `name.key` if `name.pub` fails.
+  Options: `Encrypt` with `Passphrase`, `Seed` for fixtures (not with `Encrypt`), `Force`. It returns
+  the public key and the `core.KeyWrite` of the private half (check `ModeUnenforced`). `plankton
+  keygen` and `nekton keygen` now use it; kton-cockpit can drop its copy.
 - **The kernel's RDF terms are exported** (kton-cockpit kernel ask 4a; MH 02.12.: kernel terms in
   the kernel, application terms stay the application's). `kton.dev/plankton/vocab` names every
   `https://kton.dev/v/` term the kernel writes - the foton projection's protocol, environment and
