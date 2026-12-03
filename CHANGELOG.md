@@ -18,6 +18,15 @@
   store holds, and reports whether a signature was added (false when the key already signs it).
   `plankton author --statement v1 --add` uses it, so "your signature was added" is now true when it
   says so. kton-cockpit can delete its copy of this logic.
+- **A union reader with a keep filter, and a stamp for it** (both kernels; kton-cockpit kernel ask 2).
+  `registry.OpenUnionKeep(keep, dirs...)` is `OpenUnion` holding only the records whose id `keep` names
+  (a pinned query run's dataset, kton-cockpit ADR-020), over the sources as they are, with no copy;
+  a single source is filtered too; nekton filters on the id admission derives (a line may store none);
+  a nekton claim whose seed is not kept stays unresolved, as it
+  would in a store holding only the kept records. `registry.UnionStamp(dirs...)` returns each source's
+  `ReadPosition` keyed by absolute path and one digest over them (`core.StampOf`): unchanged stamp,
+  unchanged union, independent of source order. kton-cockpit can drop its `union-<stamp>` copies and
+  their sweeping.
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
