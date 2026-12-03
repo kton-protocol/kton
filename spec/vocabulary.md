@@ -41,6 +41,14 @@ and versioned:
 | replaces | `nk:replaces` | the claim this claim replaces: the reserved template field `replaces`, a claim id, projected under this IRI whatever an alias file maps the name to ([#257](https://github.com/kton-protocol/kton/issues/257)). What is in force is the reader's verdict, not the kernel's |
 | confirmed | `nk:confirmed` | a lightweight general confirmation (no regulatory weight) |
 
+The `nk:` terms the kernel itself writes in its projections - those above that it emits, its
+attribution terms (`nk:signerVerified`, `nk:claimedSigner`), the scope grammar of a claim
+(`nk:Scope`, `nk:scope`, `nk:parent`, `nk:genesis`, `nk:prev`), `nk:evidence`, the DSSE signature
+terms, the foton's protocol and condition terms, and `nk:position` (a claim's place in its scope's
+chain: the seed at 0, a claim one past its prev) - are exported by the reference as
+`kton.dev/plankton/vocab`. Terms an application mints for its own rules are not kernel terms and
+stay in its own vocabulary (Clause 7.1).
+
 ## 3. Application / example vocabulary (NOT the protocol)
 
 These demonstrate the protocol; the kernel treats every predicate as an opaque IRI (Clause 7.1) and

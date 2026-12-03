@@ -46,6 +46,21 @@
   Options: `Encrypt` with `Passphrase`, `Seed` for fixtures (not with `Encrypt`), `Force`. It returns
   the public key and the `core.KeyWrite` of the private half (check `ModeUnenforced`). `plankton
   keygen` and `nekton keygen` now use it; kton-cockpit can drop its copy.
+- **The kernel's RDF terms are exported** (kton-cockpit kernel ask 4a; MH 02.12.: kernel terms in
+  the kernel, application terms stay the application's). `kton.dev/plankton/vocab` names every
+  `https://kton.dev/v/` term the kernel writes - the foton projection's protocol, environment and
+  condition terms, the claim projection's scope grammar, evidence, `replaces`, `registers` and DSSE
+  terms, and the attribution terms of both - plus `position`, a claim's place in its scope's chain,
+  which no rendering writes. An application reading the projections uses these names instead of
+  minting the same IRIs. A test in each kernel renders its fixtures and fails on a term the
+  renderings write that the list lacks, and on a listed term no rendering writes. Output is
+  unchanged.
+- **nekton `Registry.Records(since)` is in sequence order** (kton-cockpit, 03.12.). Its doc and §12
+  promise sequence order, and plankton's `Records` sorts, but nekton returned the feed in held order:
+  after a reopen, each scope file's claims together, then the unscoped nekton. A follower that paged
+  and kept the last record's `Seq` as its cursor skipped every record of a later file numbered below
+  it - in the test, 3 of 7. `Records` now returns a copy sorted by `Seq`; `nekton records` and every
+  other caller see the same order.
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come

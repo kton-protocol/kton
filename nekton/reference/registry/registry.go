@@ -1791,6 +1791,11 @@ func (r *Registry) Records(since int) []Record {
 			out = append(out, rec)
 		}
 	}
+	// SORTED BY SEQ, as plankton's Records is. r.feed is held order - after a reopen each scope file's
+	// claims together, then the unscoped nekton - and a follower that pages and keeps the last Seq it
+	// saw as its cursor skipped every record of a later file numbered below it (kton-cockpit, 03.12.).
+	// A copy, so the feed itself is never reordered underneath a concurrent reader.
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Seq < out[j].Seq })
 	return out
 }
 
