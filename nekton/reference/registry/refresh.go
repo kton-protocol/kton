@@ -195,6 +195,15 @@ func (r *Registry) Refresh() (int, error) {
 		}
 	}
 
+	// Positions belong to one numbering. If .seq was lost or replaced since this registry read it, a
+	// fresh Open numbers every line again under a new epoch, and positions held here mean nothing in
+	// it. A registry holding nothing numbered yet (an empty store) has nothing to renumber.
+	epoch := r.epoch
+	numbered := len(r.feed) > 0 || len(r.deferred) > 0
+	if numbered && core.ReadSeqMap(filepath.Join(r.dir, seqFileName)).Epoch != epoch {
+		return 0, fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
+	}
+
 	// Everything that can fail comes first - collecting the new lines, issuing their positions (which
 	// writes .seq under the store's lock when lines arrived without one), reading the root - and the
 	// registry is changed only after all of it succeeded. A Refresh that fails changes nothing, so the
@@ -228,11 +237,14 @@ func (r *Registry) Refresh() (int, error) {
 		for _, rec := range pending {
 			keys = append(keys, core.EnvelopeKey(rec.Envelope))
 		}
-		epoch := r.epoch
 		seqs, err := r.resolveSeqs(keys, r.persistSeqs)
 		if err != nil {
 			r.epoch = epoch
 			return 0, err
+		}
+		if numbered && r.epoch != epoch { // replaced between the check above and the read under the lock
+			r.epoch = epoch
+			return 0, fmt.Errorf("%w: the store's numbering (%s) was replaced", ErrNeedsReopen, seqFileName)
 		}
 		for i := range pending {
 			pending[i].Seq = seqs[core.EnvelopeKey(pending[i].Envelope)]
