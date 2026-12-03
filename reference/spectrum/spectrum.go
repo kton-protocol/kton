@@ -53,7 +53,20 @@ const (
 	ReferenceConditional Status = "reference-conditional"
 	CandidateConditional Status = "candidate-conditional"
 	NotFulfilled         Status = "not-fulfilled" // both recorded, and they do not reproduce
+	// NormalizedEmpty: reference and candidate meet after the normalizer only as the empty content.
+	// A normalizer that maps the reference to zero bytes maps any output there, so the match compares
+	// nothing (SPEC §10; cockpit-verticleformat 01.12.).
+	NormalizedEmpty Status = "normalized-empty"
 )
+
+// EmptyContent is the content hash of zero bytes. As a reference output it proves nothing: any run
+// that writes nothing reproduces it (SPEC §10).
+const EmptyContent = "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+func isEmptyContent(hash string) bool {
+	n, ok := core.NormalizeContentHash(hash)
+	return ok && n == EmptyContent
+}
 
 // Fulfilled reports whether the status counts toward fulfilment.
 func (s Status) Fulfilled() bool { return s == Identical || s == Via }
@@ -123,17 +136,29 @@ func IsContentHash(s string) bool {
 // bare or upper-case id names the same potential as the canonical one.
 //
 // Check refuses a spectrum without members (a tool defined by zero reference fotons qualifies
-// nothing, and 0/0 would pass any gate), a candidate that names no member (a typo read as coverage),
-// and a candidate output that is not a content hash.
+// nothing, and 0/0 would pass any gate), a spectrum with a member whose reference output is the empty
+// content (any run that writes nothing would be "identical" to it), a candidate that names no member
+// (a typo read as coverage), and a candidate output that is not a content hash. A match that holds
+// only because the normalizer maps the reference to the empty content is NormalizedEmpty, not
+// fulfilment.
 func Check(reg *registry.Registry, s Spectrum, candidates map[string]string) (Result, error) {
 	if len(s.Members) == 0 {
 		return Result{}, fmt.Errorf("spectrum %q defines no members; add reference fotons before checking (a memberless spectrum qualifies nothing, SPEC §10)", s.Spectrum)
 	}
 	member := map[string]bool{}
 	names := make([]string, len(s.Members))
+	var empty []string
 	for i, m := range s.Members {
 		member[m.Name] = true
 		names[i] = m.Name
+		if isEmptyContent(m.Output) {
+			empty = append(empty, m.Name)
+		}
+	}
+	if len(empty) > 0 {
+		return Result{}, fmt.Errorf("spectrum %q: member(s) %s have the empty content (zero bytes, %s) as reference output; "+
+			"any run that writes nothing reproduces it, so it proves nothing - drop or replace them (SPEC §10)",
+			s.Spectrum, strings.Join(empty, ", "), EmptyContent)
 	}
 	given := make([]string, 0, len(candidates))
 	for name := range candidates {
@@ -184,6 +209,9 @@ func Check(reg *registry.Registry, s Spectrum, candidates map[string]string) (Re
 				mr.Status = Identical
 				if rep.Level != "L0" {
 					mr.Status = Via
+					if isEmptyContent(reg.NormalizedOutput(m.Output, s.Normalizer)) {
+						mr.Status = NormalizedEmpty
+					}
 				}
 			}
 		}
