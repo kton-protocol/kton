@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **nekton `Registry.Records(since)` is in sequence order** (kton-cockpit, 03.12.). Its doc and §12
+  promise sequence order, and plankton's `Records` sorts, but nekton returned the feed in held order:
+  after a reopen, each scope file's claims together, then the unscoped nekton. A follower that paged
+  and kept the last record's `Seq` as its cursor skipped every record of a later file numbered below
+  it - in the test, 3 of 7. `Records` now returns a copy sorted by `Seq`; `nekton records` and every
+  other caller see the same order.
 - **Reading a nekton store without some of its scopes** (kton-cockpit ADR-023, closed scopes; MH
   01.12.). `registry.OpenExcluding(dir, scopes...)` opens a store read-only without the subnekton and
   material files of the given scopes; every other scope, the unscoped nekton and `Records(since)` come
