@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.5.4 — released 2026-12-04
+
+### Upgrading from 0.5.3
+
+- nekton `Records(since)` now answers in sequence order, as plankton's does. A follower that kept the
+  last record's position as its cursor no longer skips records of a later file numbered below it.
+- nekton `Open` keeps a snapshot of a store of at least 1 MiB in the user's cache directory
+  (`kton/nekton-open/`) and opens from it next time. Set `KTON_NO_CACHE=1` to turn that off. A snapshot
+  never changes an answer: any mismatch is a full open.
+- nekton registries from `Open`, `OpenUnion` and `OpenUnionKeep` can be brought up to date with
+  `Refresh()`; `errors.Is(err, registry.ErrNeedsReopen)` means open again. A held reader that reopened
+  on every change can refresh instead.
+
 - **nekton `Registry.Refresh()` for unions** (open cost, step 3c; design reviewed by kton-review).
   `OpenUnion` and `OpenUnionKeep` now keep a mark per source file and their source list, so a held
   union reads only what was appended to its sources. A union numbers its records itself: a Refresh
