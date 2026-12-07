@@ -27,3 +27,29 @@ func TestTermsAreDistinctAndInTheNamespace(t *testing.T) {
 		t.Error("the field namespace is listed as a term")
 	}
 }
+
+// The scope conventions are terms in the namespace, distinct from each other and from every kernel
+// term: a rendering test that checks Terms must not find them there.
+func TestScopeTermsAreNotKernelTerms(t *testing.T) {
+	kernel := map[string]bool{}
+	for _, term := range Terms() {
+		kernel[term] = true
+	}
+	seen := map[string]bool{}
+	for _, term := range ScopeTerms() {
+		local := strings.TrimPrefix(term, NS)
+		if local == term || local == "" || strings.ContainsAny(local, "/#") {
+			t.Errorf("%q is not a term in %s", term, NS)
+		}
+		if kernel[term] {
+			t.Errorf("%s is listed in Terms as well", term)
+		}
+		if seen[term] {
+			t.Errorf("%s is listed twice", term)
+		}
+		seen[term] = true
+	}
+	if len(seen) != 3 {
+		t.Errorf("ScopeTerms has %d distinct terms, want 3", len(seen))
+	}
+}

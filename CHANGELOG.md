@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Scope seal, close and reopen terms** (kton-cockpit ADR-023, closed scopes; MH 07.12.).
+  `nk:sealedAt`, `nk:closedAt` and `nk:reopenedAt` are in the vocabulary (spec/vocabulary.md §2). Each
+  is a claim chained into the parent scope, with a scope's seed as subject and its head as object. They
+  are exported as `vocab.SealedAt`, `vocab.ClosedAt` and `vocab.ReopenedAt` (`vocab.ScopeTerms()`).
+  These terms are conventions: the kernel never interprets them, no rendering writes them, and they are
+  not in `vocab.Terms()`. Which seal or close counts is the reader's rule (Clause 7.4). kton-cockpit
+  already writes `sealedAt` (`cockpit scope seal`); this names it in the vocabulary.
+
 ## 0.5.4 — released 2026-12-04
 
 - **nekton `Registry.Refresh()` for unions** (open cost, step 3c; design reviewed by kton-review).

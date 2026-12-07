@@ -9,7 +9,8 @@
 // term from its fixtures and refuses one that is not here.
 //
 // Terms an application mints for its own rules stay the application's (SPEC §7.1): the kernel treats
-// every claim predicate as an opaque IRI, and only the terms below have a kernel rule behind them.
+// every claim predicate as an opaque IRI, and only the terms below have a kernel rule behind them -
+// except the scope conventions (ScopeTerms), which are names only.
 // What a term means is in spec/vocabulary.md §2.
 package vocab
 
@@ -60,6 +61,17 @@ const (
 // does not mint its own term for a kernel fact.
 const Position = NS + "position"
 
+// Scope conventions: a seal, a close and a reopen, each a claim chained into the parent scope with a
+// scope's seed as its subject and that scope's head as its object. The kernel has no rule for them
+// (Clause 7.4 leaves sealing rules to readers) and no rendering writes them: they are named here so
+// applications that seal, close or reopen scopes use one set of names. Which seal or close counts is
+// the reader's rule. See spec/vocabulary.md §2.
+const (
+	SealedAt   = NS + "sealedAt"
+	ClosedAt   = NS + "closedAt"
+	ReopenedAt = NS + "reopenedAt"
+)
+
 // FotonTerms returns the terms of plankton's foton projection, in a fixed order.
 func FotonTerms() []string {
 	return []string{
@@ -78,6 +90,10 @@ func ClaimTerms() []string {
 		SignedAs, SignatureAlgorithm, KeyID, DSSESignature,
 	}
 }
+
+// ScopeTerms returns the scope convention terms, in a fixed order. They are not in Terms, which
+// lists what the kernel's renderings write.
+func ScopeTerms() []string { return []string{SealedAt, ClosedAt, ReopenedAt} }
 
 // Terms returns every exported term: the foton, attribution and claim terms, then Position. Each call
 // returns a new slice.
