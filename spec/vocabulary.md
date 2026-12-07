@@ -40,6 +40,9 @@ and versioned:
 | registers | `nk:registers` | a root entry: this store opened the subnekton whose seed is the subject (Clause 7.4, [#213](https://github.com/kton-protocol/kton/issues/213)) |
 | replaces | `nk:replaces` | the claim this claim replaces: the reserved template field `replaces`, a claim id, projected under this IRI whatever an alias file maps the name to ([#257](https://github.com/kton-protocol/kton/issues/257)). What is in force is the reader's verdict, not the kernel's |
 | confirmed | `nk:confirmed` | a lightweight general confirmation (no regulatory weight) |
+| sealed at | `nk:sealedAt` | a seal: subject a scope's seed, object the head that scope stood at as `{"hash": "sha256:…"}` (the head's claim id, not an IRI), the claim chained into its parent scope. The parent now carries that head, so a tail dropped from the scope afterwards is detectable (Clause 7.4) |
+| closed at | `nk:closedAt` | a close: as a seal, and the scope is finished; a reader may leave it out of what it loads. Subject the seed, object the head at closing (`{"hash": "sha256:…"}`), chained into the parent |
+| reopened at | `nk:reopenedAt` | a reopen: subject a closed scope's seed, object its head at reopening (`{"hash": "sha256:…"}`), chained into the parent after the close it lifts |
 
 The `nk:` terms the kernel itself writes in its projections - those above that it emits, its
 attribution terms (`nk:signerVerified`, `nk:claimedSigner`), the scope grammar of a claim
@@ -48,6 +51,12 @@ terms, the foton's protocol and condition terms, and `nk:position` (a claim's pl
 chain: the seed at 0, a claim one past its prev) - are exported by the reference as
 `kton.dev/plankton/vocab`. Terms an application mints for its own rules are not kernel terms and
 stay in its own vocabulary (Clause 7.1).
+
+`nk:sealedAt`, `nk:closedAt` and `nk:reopenedAt` name scope conventions, not kernel rules. Clause 7.4
+leaves sealing rules to readers, and the kernel never interprets these predicates. Which seal or
+close a reader accepts (who may sign it, and which of several counts) is the reader's rule. So is
+what a reader does when a scope grew past the head a seal or close names. The reference exports the
+three names beside the kernel's terms (`ScopeTerms`), so applications don't mint them again.
 
 ## 3. Application / example vocabulary (NOT the protocol)
 
