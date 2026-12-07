@@ -62,10 +62,10 @@ const (
 const Position = NS + "position"
 
 // Scope conventions: a seal, a close and a reopen, each a claim chained into the parent scope with a
-// scope's seed as its subject and that scope's head as its object. The kernel has no rule for them
-// (Clause 7.4 leaves sealing rules to readers) and no rendering writes them: they are named here so
-// applications that seal, close or reopen scopes use one set of names. Which seal or close counts is
-// the reader's rule. See spec/vocabulary.md §2.
+// scope's seed as its subject and that scope's head as its object, written {"hash": <head claim id>}.
+// The kernel has no rule for them (Clause 7.4 leaves sealing rules to readers) and no rendering writes
+// them: they are named here so applications that seal, close or reopen scopes use one set of names.
+// Which seal or close counts is the reader's rule. See spec/vocabulary.md §2.
 const (
 	SealedAt   = NS + "sealedAt"
 	ClosedAt   = NS + "closedAt"
