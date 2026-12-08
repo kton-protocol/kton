@@ -361,6 +361,7 @@ type Registry struct {
 	byPredicate map[string][]int // predicate term key      -> record indices
 	bySigner    map[string][]int // keyid                   -> record indices
 	byObject    map[string][]int // object key (hash/uri)   -> record indices
+	stmt        statementIndex   // statement key -> record indices, built on the first lookup (statementkey.go)
 
 	// Scope/seed/chain bookkeeping (SPEC §7.4).
 	seeds   map[string]bool            // scope_id -> seed present
