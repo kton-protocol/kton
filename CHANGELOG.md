@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.5 — released 2026-12-08
+
 - **Scope seal, close and reopen terms** (kton-cockpit ADR-023, closed scopes; MH 07.12.).
   `nk:sealedAt`, `nk:closedAt` and `nk:reopenedAt` are in the vocabulary (spec/vocabulary.md §2). Each
   is a claim chained into the parent scope, with a scope's seed as subject and its head as object. They
@@ -27,6 +29,15 @@
   - A writer that skips a repeat must skip only when the claim found is still in force by its own
     replacement rule (§7.5). Saying something again after it was replaced is a revert, and its key
     equals the replaced claim's.
+
+### Upgrading from 0.5.4
+
+- Nothing changes for existing code. Every addition is new API, and no output or acceptance changes.
+- An application that writes seals, closes or reopens should use `vocab.SealedAt`, `vocab.ClosedAt` and
+  `vocab.ReopenedAt` instead of its own literals; the IRIs are unchanged.
+- A writer that detects repeats with `Registry.SaidBy` on a write registry (`OpenForWrite`) calls
+  `LoadScope` with the claim's scope first. It skips a repeat only while the claim found is still in
+  force (SPEC §7.5).
 
 ## 0.5.4 — released 2026-12-04
 
