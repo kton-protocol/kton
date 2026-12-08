@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`SaidBy` and `BySigner` match a keyid label, not a verified signature** (kton-cockpit, observation
+  on 0.5.5). The docs and SPEC §7.5 now say so. A writer that skips a repeat it found under its own key
+  verifies its signature on that claim first, with `core.VerifiedSignerKeyID`, because a relabelled
+  envelope carries any keyid. Behaviour is unchanged.
+
 ## 0.5.5 — released 2026-12-08
 
 - **Scope seal, close and reopen terms** (kton-cockpit ADR-023, closed scopes; MH 07.12.).

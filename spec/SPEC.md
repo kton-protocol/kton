@@ -544,6 +544,9 @@ statement without those fields:
   force is the reader's verdict, not the kernel's). Saying `c` again after it was replaced by `c'` is a
   revert, not a repeat. Its key equals the replaced claim's, because `replaces` is out of the key; a
   writer that skipped it would leave `c'` in force.
+  The same writer looks a repeat up under its own key and MUST verify that key's signature on the claim
+  found (§8) before relying on it: a lookup by keyid matches the envelope's label, and a relabelled
+  envelope carries any label.
 
 ## 8 Signatures and identity (DSSE) - shared trust layer
 

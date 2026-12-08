@@ -50,8 +50,11 @@ func (r *Registry) Said(key string) []Record {
 	return recs
 }
 
-// SaidBy returns the latest claim (by position) with statement key key that carries a DSSE signature by
-// keyid - any of a co-signed claim's signatures, as BySigner; never the self-declared by. In a union
+// SaidBy returns the latest claim (by position) with statement key key whose envelope names keyid on one
+// of its DSSE signatures - any of a co-signed claim's signatures, as BySigner; never the self-declared
+// by. The keyid is the envelope's label, not a verified signature: a claim relabelled with keyid
+// matches too. A writer that acts on the result verifies it first (core.VerifiedSignerKeyID against
+// its own public key), since the registry holds no trusted keys. In a union
 // it may be a source's claim: a writer deciding whether to skip a repeat asks the registry it writes
 // to, and skips only when the claim found is still in force by its own replacement rule (SPEC §7.5).
 //
