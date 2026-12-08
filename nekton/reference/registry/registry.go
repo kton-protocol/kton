@@ -1720,7 +1720,9 @@ func normKey(key string) string {
 // registry (SPEC §11 subject resolution; union-of-registries is a federation concern).
 func (r *Registry) About(key string) []Record { return r.at(r.bySubject[normKey(key)]) }
 
-// BySigner returns claims signed by keyid.
+// BySigner returns claims whose envelope names keyid on one of its signatures. The keyid is a label,
+// not a verified signature (a relabelled envelope matches too); attribution that is relied upon comes
+// from core.VerifiedSignerKeyID with the reader's trusted keys.
 func (r *Registry) BySigner(keyid string) []Record { return r.at(r.bySigner[keyid]) }
 
 // ByPredicate returns claims whose relation term == key.
