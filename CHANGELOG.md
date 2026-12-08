@@ -9,6 +9,24 @@
   These terms are conventions: the kernel never interprets them, no rendering writes them, and they are
   not in `vocab.Terms()`. Which seal or close counts is the reader's rule (Clause 7.4). kton-cockpit
   already writes `sealedAt` (`cockpit scope seal`); this names it in the vocabulary.
+- **The statement key: the same statement said again** (kton-cockpit 6a88ee40; design reviewed by
+  kton-review). A claim id covers `when`, `prev`, `by` and the reserved `replaces` field. So saying an
+  identical batch again made new claims, and nothing could tell it was a repeat: spec_lines said 21,254
+  claims three times. SPEC §7.5 (new, normative) defines `statement_key`: sha256 over
+  `kton:statement-key/v0` + NUL + the canonical payload without those four fields. Everything else stays
+  in, including `why`, `evidence`, `scope` and the subjects in their signed order. Seeds have no key.
+  The key is no identity: it is never signed, written or resolved, and acceptance is unchanged.
+  - `claim.StatementKey(payload)` computes it. Frozen vectors are in
+    `nekton/reference/testdata/statement-key-vectors.json`.
+  - `Registry.Said(key)` returns every claim with that key, in position order (in a union, every
+    source's).
+  - `Registry.SaidBy(key, keyid)` returns the latest one with a DSSE signature by keyid.
+  - `Registry.LoadScope(scope)` lets a write registry see a scope before it looks one up.
+  - The index is built on the first lookup and catches up with later writes, so opening costs nothing
+    more.
+  - A writer that skips a repeat must skip only when the claim found is still in force by its own
+    replacement rule (§7.5). Saying something again after it was replaced is a revert, and its key
+    equals the replaced claim's.
 
 ## 0.5.4 — released 2026-12-04
 

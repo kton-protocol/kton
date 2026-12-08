@@ -519,6 +519,32 @@ nesting), never meaning.
   parent other than the store's root, and sealing rules are checked by consumers/aggregators, not the
   kernel.
 
+### 7.5 Statement key - the same statement said again
+
+A claim id covers the whole payload, and the payload carries fields that differ each time something is
+said: `when`, `prev`, `by` (which the signature attests anyway) and the reserved object field
+`replaces`. So the same statement, said again, gets a new claim id. The **statement key** names the
+statement without those fields:
+
+- `statement_key = "sha256:" + hex(sha256("kton:statement-key/v0" || 0x00 || canon(P')))`, where `P'` is
+  the claim payload (the in-toto Statement, §7.3) with `predicate.when`, `predicate.prev`,
+  `predicate.by` and `predicate.object.replaces` removed, and `canon` is §5's canonical JSON. Every
+  other member stays in, including `why`, `evidence`, `scope`, the subject list in its signed order,
+  and members the kernel does not know.
+- A seed (`predicateType = "https://kton.dev/scope/v0"`) has no statement key. Neither has a payload
+  that is not canonicalizable (§5).
+- The statement key is **not an identity**. Nothing signs it, resolves it or stores it, and it changes
+  nothing a conforming kernel accepts or refuses. Two claims with one statement key are both valid
+  (§11), like the two sides of a fork.
+- An implementation that offers a lookup by statement key MUST compute it exactly as above: what counts
+  as a repeat must not depend on the implementation. The frozen vectors are in the reference's
+  `nekton/reference/testdata/statement-key-vectors.json`.
+- **A consumer obligation.** A writer that skips saying a statement because an equal one is held MUST
+  skip only when the held claim is still in force by the writer's own replacement rule (what is in
+  force is the reader's verdict, not the kernel's). Saying `c` again after it was replaced by `c'` is a
+  revert, not a repeat. Its key equals the replaced claim's, because `replaces` is out of the key; a
+  writer that skipped it would leave `c'` in force.
+
 ## 8 Signatures and identity (DSSE) - shared trust layer
 
 Every plankton and nekton Statement is published as a signed DSSE envelope. This is the *same* envelope

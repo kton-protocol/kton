@@ -1,0 +1,490 @@
+{
+ "comment": "SPEC §7.5 statement key vectors. Regenerate keys with: go test ./claim -run TestStatementKeyVectors -update",
+ "vectors": [
+  {
+   "name": "base",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:51f5997939e1d58840b89eb6a8d03a3115b7de9ac8312a38ab3317602739b7e3"
+  },
+  {
+   "name": "other when",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-09T10:11:12Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:51f5997939e1d58840b89eb6a8d03a3115b7de9ac8312a38ab3317602739b7e3",
+   "sameKeyAs": "base"
+  },
+  {
+   "name": "other prev",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    }
+   },
+   "key": "sha256:51f5997939e1d58840b89eb6a8d03a3115b7de9ac8312a38ab3317602739b7e3",
+   "sameKeyAs": "base"
+  },
+  {
+   "name": "other by",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:bob",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:51f5997939e1d58840b89eb6a8d03a3115b7de9ac8312a38ab3317602739b7e3",
+   "sameKeyAs": "base"
+  },
+  {
+   "name": "other replaces",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:51f5997939e1d58840b89eb6a8d03a3115b7de9ac8312a38ab3317602739b7e3",
+   "sameKeyAs": "base"
+  },
+  {
+   "name": "no replaces, no prev, no when, no by",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg"
+     },
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    }
+   },
+   "key": "sha256:51f5997939e1d58840b89eb6a8d03a3115b7de9ac8312a38ab3317602739b7e3",
+   "sameKeyAs": "base"
+  },
+  {
+   "name": "other why",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "second look",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:1733fd22a3f0199cd91368b457b1f88b36fabfe02b2ca8e09c1d7efa9893cfd3"
+  },
+  {
+   "name": "other evidence",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e2"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:9bce1ea2e1475768a5dd97a4a5179be52b7b4735bae3957c98ed146ab2f97058"
+  },
+  {
+   "name": "other scope",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:692e6f36de354f7f14ee1bb40e1ad6f6e023126c0aaf61211b1f99733830b5a6"
+  },
+  {
+   "name": "subjects reordered",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     },
+     {
+      "uri": "urn:kton:example:a"
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:9712c3e1ea3148eb1bdc85e90cf93b51d20ab66e16c61b14ebf8c7cf2f751661"
+  },
+  {
+   "name": "other object value",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are g",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    }
+   },
+   "key": "sha256:df417a7bff37f19a9d511790611d26263e0d37b0cdaa259e4f443118fd7d2122"
+  },
+  {
+   "name": "an unknown predicate member",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/claim/v0",
+    "predicate": {
+     "predicate": {
+      "uri": "https://kton.dev/v/x"
+     },
+     "object": {
+      "value": "line 7: units are mg",
+      "replaces": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z",
+     "why": "spec review",
+     "evidence": [
+      {
+       "uri": "https://example.org/e1"
+      }
+     ],
+     "scope": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+     "prev": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+     "lab": {
+      "run": "3"
+     }
+    }
+   },
+   "key": "sha256:f3ac4548e7b9ab8e73e76e57bf2056f857c0ace0bcd99bf3778514b927aa2f05"
+  },
+  {
+   "name": "seed",
+   "payload": {
+    "_type": "https://in-toto.io/Statement/v1",
+    "subject": [
+     {
+      "uri": "urn:kton:example:a"
+     },
+     {
+      "name": "b.csv",
+      "digest": {
+       "sha256": "048755ecd72c2114bf80c1814824db494b555f6c30bf3547bebffc7e64b45cf1"
+      }
+     }
+    ],
+    "predicateType": "https://kton.dev/scope/v0",
+    "predicate": {
+     "scope": "s",
+     "genesis": true,
+     "by": "key:alice",
+     "when": "2026-12-08T09:00:00Z"
+    }
+   },
+   "noKey": true
+  }
+ ]
+}
