@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.6 — released 2026-12-09
+
 - **nekton `ScopeHeads` returns the heads' records** (kton-cockpit 15a15e9b, for kton-cockpit #558).
   `ScopeHead.Records` maps each head's claim id to its record as the union holds it, so a caller sees
   who signed a scope's head without reading the store's files itself. Heads, chain length and counts
@@ -20,6 +22,17 @@
   on 0.5.5). The docs and SPEC §7.5 now say so. A writer that skips a repeat it found under its own key
   verifies its signature on that claim first, with `core.VerifiedSignerKeyID`, because a relabelled
   envelope carries any keyid. Behaviour is unchanged.
+
+### Upgrading from 0.5.5
+
+- nekton `template.Spec` refuses a `ref` value that is neither a whole `sha256:<64-hex>` id nor an IRI
+  (an `iri` field's rule, including a CURIE the alias file resolves). A writer that passed short ids or
+  bare words gets an error instead of a claim. An upper-case hash or a CURIE in a `ref` field now signs
+  the normalised id or the resolved IRI, so its claim id differs from one authored with 0.5.5.
+- `registry.ScopeHead` has a new field, `Records`. A caller that read a head's signer from the store's
+  files can take it from there.
+- A writer that skips a repeat found by `SaidBy` verifies its own signature on that claim first
+  (`core.VerifiedSignerKeyID`): the keyid it matched is a label.
 
 ## 0.5.5 — released 2026-12-08
 
