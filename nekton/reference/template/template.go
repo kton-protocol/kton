@@ -802,10 +802,6 @@ func xsdInteger(v string) bool {
 	return true
 }
 
-// iriValue resolves v as the value of an `iri` field: a CURIE or term the alias file knows becomes its
-// IRI; otherwise v must already be one - scheme:// or one of the schemes whose IRIs have no "//".
-// A CURIE with an undeclared prefix is NOT accepted on syntax alone: `qa:x` is a syntactically valid
-// IRI with scheme qa, and signing it would attest a term nobody defined.
 // refValue is what a `ref` field signs for v: a whole content hash, normalised (sha256:<64 lowercase
 // hex>, as replaces is), or an IRI by the rule of an `iri` field. Anything else - a short id, bare hex,
 // a word - names nothing and is refused (kton-cockpit 9fcde94e: cites=4d9d5aad was signed as a literal).
@@ -816,6 +812,10 @@ func (s Set) refValue(v string) (string, bool) {
 	return s.iriValue(v)
 }
 
+// iriValue resolves v as the value of an `iri` field: a CURIE or term the alias file knows becomes its
+// IRI; otherwise v must already be one - scheme:// or one of the schemes whose IRIs have no "//".
+// A CURIE with an undeclared prefix is NOT accepted on syntax alone: `qa:x` is a syntactically valid
+// IRI with scheme qa, and signing it would attest a term nobody defined.
 func (s Set) iriValue(v string) (string, bool) {
 	// cleanIRIText, not an ASCII list: an ESC or another control character in a value would be
 	// signed into the claim (same class as the template role, kton-review on #306).
