@@ -10,7 +10,10 @@ import (
 type ScopeHead struct {
 	// Heads are the scope's tips (Registry.Heads). Known is false when no store holds the scope's
 	// seed; Heads is then empty.
-	Heads    []string
+	Heads []string
+	// Records are the heads' records by claim id, as the union holds them: who signed a head is in its
+	// envelope (kton-cockpit 15a15e9b). A head that is the scope's seed (an empty chain) is in it too.
+	Records  map[string]Record
 	ChainLen int
 	Known    bool
 	// Unresolved counts claims that name the scope and do not resolve (Registry.Unresolved): a
@@ -62,5 +65,12 @@ func ScopeHeads(scope string, dirs ...string) (ScopeHead, error) {
 	}
 	u.settle(pending)
 	heads, n, ok := u.Heads(scope)
-	return ScopeHead{Heads: heads, ChainLen: n, Known: ok, Unresolved: u.unresolved[scope], Unreadable: u.unreadable}, nil
+	recs := make(map[string]Record, len(heads))
+	for _, h := range heads {
+		if rec, found := u.Claim(h); found {
+			recs[h] = rec
+		}
+	}
+	return ScopeHead{Heads: heads, Records: recs, ChainLen: n, Known: ok, Unresolved: u.unresolved[scope],
+		Unreadable: u.unreadable}, nil
 }

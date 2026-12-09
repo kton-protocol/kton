@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **nekton `ScopeHeads` returns the heads' records** (kton-cockpit 15a15e9b, for kton-cockpit #558).
+  `ScopeHead.Records` maps each head's claim id to its record as the union holds it, so a caller sees
+  who signed a scope's head without reading the store's files itself. Heads, chain length and counts
+  are unchanged.
 - **A `ref` field takes only what names something** (kton-cockpit 9fcde94e). nekton `template.Spec`
   checked a `ref` value only when it mentioned `sha256`. So `cites=4d9d5aad`, a short id, was signed as
   a literal that links to no claim. A `ref` value must now be one of:
