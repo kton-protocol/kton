@@ -122,6 +122,16 @@ func TestScopeHeadsEqualsTheUnion(t *testing.T) {
 			t.Fatalf("scenario %d: ScopeHeads = %+v; union: heads %v len %d known %v unresolved %d",
 				sc, got, wantHeads, wantLen, wantOK, u.Unresolved(scope))
 		}
+		// The heads' records, as the union holds them: who signed a head (kton-cockpit 15a15e9b).
+		if len(got.Records) != len(got.Heads) {
+			t.Fatalf("scenario %d: %d records for %d heads", sc, len(got.Records), len(got.Heads))
+		}
+		for _, h := range got.Heads {
+			want, found := u.Claim(h)
+			if !found || !reflect.DeepEqual(got.Records[h].Envelope, want.Envelope) || got.Records[h].ClaimID != h {
+				t.Fatalf("scenario %d: head %s's record differs from the union's", sc, h)
+			}
+		}
 	}
 }
 
