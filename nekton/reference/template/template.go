@@ -27,7 +27,8 @@ import (
 	"kton.dev/plankton/core"
 )
 
-// Field is one typed slot in a template.
+// Field is one typed slot in a template. A `ref` field names a thing: a whole sha256:<64-hex> id
+// (signed lowercase) or an IRI by the rule of an `iri` field; anything else is refused (refValue).
 type Field struct {
 	Type      string   `json:"type"`      // string (or empty) | enum | date | ref | file | integer | iri
 	Role      string   `json:"role"`      // object (default) | evidence
@@ -645,9 +646,19 @@ func (s Set) Spec(name, subject string, values map[string]string, files map[stri
 			}
 			continue
 		}
-		if f.Type == "ref" && looksLikeBrokenHash(val) {
-			return claim.Spec{}, fmt.Errorf("field %s = %q is not a valid sha256:<64-hex> - a mangled "+
-				"hash links to no foton; paste the complete id", fname, val)
+		if f.Type == "ref" {
+			if looksLikeBrokenHash(val) {
+				return claim.Spec{}, fmt.Errorf("field %s = %q is not a valid sha256:<64-hex> - a mangled "+
+					"hash links to no foton; paste the complete id", fname, val)
+			}
+			ref, ok := s.refValue(val)
+			if !ok {
+				return claim.Spec{}, fmt.Errorf("field %s = %q names nothing: a `ref` field takes a whole "+
+					"sha256:<64-hex> id, a scheme:// IRI, a urn:, tag:, did: or mailto: IRI, or a CURIE or "+
+					"term the alias file resolves - a short id or a bare word would be signed as a literal "+
+					"that links to no claim", fname, val)
+			}
+			val = ref // the normalised id or the resolved IRI is what is signed
 		}
 		if f.Type == "enum" && len(f.Values) > 0 && !contains(f.Values, val) {
 			return claim.Spec{}, fmt.Errorf("field %s = %q is not one of the template's values %v",
@@ -795,6 +806,16 @@ func xsdInteger(v string) bool {
 // IRI; otherwise v must already be one - scheme:// or one of the schemes whose IRIs have no "//".
 // A CURIE with an undeclared prefix is NOT accepted on syntax alone: `qa:x` is a syntactically valid
 // IRI with scheme qa, and signing it would attest a term nobody defined.
+// refValue is what a `ref` field signs for v: a whole content hash, normalised (sha256:<64 lowercase
+// hex>, as replaces is), or an IRI by the rule of an `iri` field. Anything else - a short id, bare hex,
+// a word - names nothing and is refused (kton-cockpit 9fcde94e: cites=4d9d5aad was signed as a literal).
+func (s Set) refValue(v string) (string, bool) {
+	if strings.HasPrefix(strings.ToLower(v), "sha256:") {
+		return core.NormalizeContentHash(v)
+	}
+	return s.iriValue(v)
+}
+
 func (s Set) iriValue(v string) (string, bool) {
 	// cleanIRIText, not an ASCII list: an ESC or another control character in a value would be
 	// signed into the claim (same class as the template role, kton-review on #306).
