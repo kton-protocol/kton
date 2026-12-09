@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **A `ref` field takes only what names something** (kton-cockpit 9fcde94e). nekton `template.Spec`
+  checked a `ref` value only when it mentioned `sha256`. So `cites=4d9d5aad`, a short id, was signed as
+  a literal that links to no claim. A `ref` value must now be one of:
+  - a whole `sha256:<64-hex>` id, signed lowercase as `replaces` already was;
+  - an IRI by the rule of an `iri` field: a `scheme://` IRI, a `urn:`, `tag:`, `did:` or `mailto:` IRI,
+    or a CURIE or term the alias file resolves, signed resolved.
+
+  A short id, bare hex or a word is refused, for every writer that authors through templates. A
+  claim that was authored with an upper-case hash or a CURIE in a `ref` field now signs the normalised
+  id or the resolved IRI, so its claim id differs from before.
 - **`SaidBy` and `BySigner` match a keyid label, not a verified signature** (kton-cockpit, observation
   on 0.5.5). The docs and SPEC §7.5 now say so. A writer that skips a repeat it found under its own key
   verifies its signature on that claim first, with `core.VerifiedSignerKeyID`, because a relabelled
