@@ -132,13 +132,15 @@ each checkout's bookkeeping local.
   material.jsonl   merge=union
   ```
 
-- **Two checkouts writing one store make forks.** If both continue a scope from the same head, the
-  scope has two heads after the merge. Both are valid and the fork is reported, never rejected
-  (§7.4). nekton's `objects/.root` names the store's root and the entry its own chain continues from,
-  so two checkouts that both write conflict on it. Resolving with your own side keeps "continue from
-  the entry you appended"; the root chain then shows a fork too. A root belongs to a store. So for
-  several writers, the cleaner layout is one store per writer, read together as a union
-  (`OpenUnion`): nothing conflicts, and only scopes the writers share can fork.
+- **One store per writer.** A root belongs to a store, and nekton's `objects/.root` records the entry
+  that store's own chain continues from: local state, which committing makes shared. Two checkouts
+  writing one store conflict on it, and whoever merges last sets every writer's head. Resolving with
+  your own side keeps your head only in your checkout. The next pull of another writer's merge brings
+  their head: your earlier entries then count as off-chain in your own store, and your next one
+  continues their chain. So for several writers, keep one store per writer and read them together as
+  a union (`OpenUnion`). Then nothing conflicts, and only a scope the writers share can fork: if two
+  writers continue it from the same head, it has two heads, both valid, and the fork is reported,
+  never rejected (§7.4).
 - **A held reader after a merge.** A merge that rewrote a file instead of appending to it makes
   `Refresh` return `ErrNeedsReopen`: open the store again.
 

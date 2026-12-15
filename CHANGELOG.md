@@ -4,8 +4,10 @@
 
 - **docs/federation.md: keeping a store in git** (kton-cockpit d5896c46). Commit `objects/`; keep
   `.seq`, `peers.json` and lock files local. The append-only `*.jsonl` files merge with git's union
-  driver. Two checkouts writing one store make forks and conflict on nekton's `objects/.root`, so one
-  store per writer, read as a union, is the cleaner layout. Docs only.
+  driver. Two checkouts writing one store conflict on nekton's `objects/.root`, and a shared `.root`
+  makes whoever merges last set every writer's head; so several writers keep one store each, read
+  together as a union. Docs only.
+
 ## 0.5.6 — released 2026-12-09
 
 - **nekton `ScopeHeads` returns the heads' records** (kton-cockpit 15a15e9b, for kton-cockpit #558).
