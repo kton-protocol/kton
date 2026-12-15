@@ -115,9 +115,9 @@ that keeps it sound is **each store is written from one branch, by one writer at
 never merged**:
 
 - **Each writer writes its own store, on its own branch; a common scope is the exception below.** A
-  root belongs to a store, and nekton's
-  `objects/.root` records the entry that store's own chain continues from: local state, which only one
-  writer may move. No store is written from two branches.
+  root belongs to a store, and nekton's `objects/.root` records the entry that store's own chain
+  continues from: local state, which one writer at a time moves. No store is written from two
+  branches.
 - **Others' stores are read in place, never merged.** A reader checks out (or fetches) the other
   branches and reads their stores as sources: `OpenUnion(dirs...)`, or `ScopeHeads(scope, dirs...)` for
   one scope's heads. Nothing is copied into the reader's own store. A scope written in two stores is
