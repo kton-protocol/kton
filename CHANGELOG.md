@@ -1,11 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.5.7 — released 2026-12-15
+
+### Upgrading from 0.5.6
+
+- Nothing to do: no record changes validity, the store format is unchanged, and no API is removed.
+- `vocab.Reproduces`, `vocab.QualifiesAs` and `vocab.ConventionTerms()` are new. An application that
+  wrote `https://kton.dev/v/reproduces` or `.../qualifies-as` itself can use them; the IRIs are the same.
+- A reader that applies SPEC §9 rejects a reproduction claim at L1 that names no `normalizer`.
+- `nk:confirmed` is no longer a protocol term. Claims that use it stay valid; the kernel never
+  interpreted it.
 
 - **SPEC follows practice** (MH 15.12., architecture cleanup). No validity changes: every record
   valid before is valid after, and the kernel checks nothing new.
-  - §9: a reproduction is stated as a nekton claim (`nk:reproduces`) about the reproduced foton, carrying `reproducedBy`, `level` and, for L1,
-    `normalizer`. The comparison is computed by the reader; there is no `compare` foton. The MUST
+  - §9: a reproduction is stated as a nekton claim (`nk:reproduces`) about the reproduced foton,
+    carrying `reproducedBy`, `level` and, for L1, `normalizer`. The comparison is computed by the reader; there is no `compare` foton. The MUST
     that a reproduction claim carries its level stays, as a reader rule.
   - `nk:reproduces` and `nk:qualifies-as` are convention names (vocabulary.md §2), exported as
     `vocab.ConventionTerms()` (`vocab.Reproduces`, `vocab.QualifiesAs`) beside `ScopeTerms`, not in
