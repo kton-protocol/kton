@@ -140,9 +140,10 @@ never merged**:
   without `.seq` opens normally: the first writing open numbers what it holds under a new epoch, and a
   follower that sees the epoch change syncs again from 0.
 - **plankton records can be merged.** A foton is one content-addressed file, so the same foton on two
-  sides is the same bytes. Two limits remain. A co-signature, or a twin (the same foton with another
-  carried `uri`), is merged into the foton's existing file, so two branches that add different
-  signatures to one foton conflict on it. And `material.jsonl` is one shared,
+  sides is the same bytes. Two limits remain. A co-signature over the same payload is merged into the
+  foton's existing file, so two branches that add different signatures to one foton conflict on it.
+  (A twin with a different payload, e.g. another carried `uri`, is not merged: the stored payload
+  stays, so two branches that store different twins also conflict on the file.) And `material.jsonl` is one shared,
   appended file; line order in it means nothing, so git's union driver (`material.jsonl merge=union`
   in `.gitattributes`) merges it.
 - **A held reader whose files changed under it.** When a fetch, checkout or reset rewrote a file
