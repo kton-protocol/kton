@@ -66,8 +66,8 @@ realize; the kernel does not.
 **Registry** - a **self-hosted scope** of fotons and file refs (the plankton layer;
 [[attestation|claims]] live in the parallel [[nekton]] registry). Every org runs its own
 (public and/or private); there is no central one. The graph you see is the **union of
-accessible registries, joined by file hash**. Standalone, federated equivalent of a modeling workbench's
-**DMG** (Data Manipulation Graph). See [[federation]].
+accessible registries, joined by file hash**: a standalone, federated lineage graph. See
+[[federation]].
 
 **Federation** - registries as peers that overlay by hash. Lineage resolves over the union
 you can access; **partial lineage is the default**.

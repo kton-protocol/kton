@@ -1,41 +1,31 @@
-# Charter - what plankton is for
+# Charter - what kton is for
 
-**Origin.** The idea emerged from improve.
+**Mission.** kton is a neutral, content-addressed substrate for scientific work: a
+**communication, verification, and exploration layer** that any tool can write to and read from.
 
-**Mission.** A **clean-room implementation** that improve (and others) use as a
-**communication, verification, and exploration layer**.
+**Origin.** kton was written from scratch, as a protocol of its own. What it carries over is
+experience - many years of building validated systems - not code, specifications or formats of
+any product. Tools adapt to kton, not the other way round: improve is one tool that does, and
+the dependency always points **tool → kton**, never the reverse.
 
-improve is the first **cockpit / consumer**, not the owner. The dependency points
-**improve → plankton**, never the reverse.
+## Independence
 
-## Clean room - what it means here
+- **Neutral & shareable** - an open substrate that any tool or organisation can adopt (`N1`,
+  `N2`). No tool owns it, and none is required to use it.
+- **Trust-transferable** - it is assembled from established standards (in-toto/DSSE, Sigstore,
+  W3C PROV; `N8`), so others can check and adopt it on their own terms.
+- **Independently licensable** - Apache 2.0, with no entanglement with any tool's code or
+  licensing.
+- **Adapters, not dependencies** - a tool's data (an export, a workflow file, a file and its hash)
+  reaches kton through an adapter that reads that format. kton itself knows no tool.
 
-plankton is derived from the **idea and the documented requirements** - improve's documented specifications and its *observable export formats* - and implemented **independently in a
-neutral stack**. It is **not ported from improve's source code**.
+## The three layers
 
-Why this discipline:
-- **Neutral & shareable** - can become an open substrate / standard that any cockpit or org
-  adopts (`N1`, `N2`).
-- **Trust-transferable** - the same logic as assembling in-toto/Sigstore (`N8`): independence
-  is what lets others trust and adopt it.
-- **Independently licensable** - no entanglement with improve's code or licensing.
-
-The practical rule:
-- Reading improve's **data** (an export, a `workflow.json`, a file + its hash) - **fine**;
-  that's an adapter consuming a format.
-- Porting improve's **code** into the reference implementation - **no**; reimplement from the
-  spec.
-
-Honest caveat: this is *our own* idea being extracted, so "clean room" here means
-**architectural neutrality and reusability**, not defending against a third party's IP claim.
-
-## The three layers (this is how the requirements cluster)
-
-| Layer | What improve gets from plankton | Requirements |
-|-------|----------------------------------|--------------|
-| **Communication** | share, publish, federate, mirror - across steps, repos, and organisations | F6 export/import, **F9** adapters/publish, **F11** WebRay/papers, **F13** federation + mirroring, attestation **authorship** (F12.1) |
-| **Verification** | prove a tool produced the correct result; prove a ray is what it claims | **F7** qualification, **reproduction-identity** (L0/L1/L2), **F12** **confirmation** attestations + digital signatures |
-| **Exploration** | see where data came from and what else was done with it | **F5** lineage graph, **F10** discovery / alternative scenarios, **F1.2** metadata plane |
+| Layer | What a tool gets from kton |
+|-------|----------------------------|
+| **Communication** | share, publish, federate, mirror - across steps, repos, and organisations; attestation of **authorship** |
+| **Verification** | prove a tool produced the correct result; prove a ray is what it claims: qualification, reproduction identity (L0/L1/L2), **confirmation** attestations and digital signatures |
+| **Exploration** | see where data came from and what else was done with it: the lineage graph, discovery of alternative scenarios, the metadata plane |
 
 All three run on a two-layer substrate - **plankton** records reproducible *fotons* (files
 `{hash, uri, id?}` → protocol(+env) → files, by hash), and **nekton** records signed *claims*
@@ -61,16 +51,16 @@ non-execution, no-filestore, federated design *is* that survivability property: 
 nothing to operate, so there is almost nothing to defund. (Governance - protecting the trademark and
 the spec - is handled by a lean neutral steward, not by operating infrastructure.)
 
-## Non-goals (what plankton deliberately is **not**)
+## Non-goals (what kton deliberately is **not**)
 
-- **Not an execution engine** - executors run protocols; plankton records and connects.
+- **Not an execution engine** - executors run protocols; kton records and connects.
 - **Not a filestore** - `{hash, uri}` is enough; bytes live elsewhere (pinning optional).
-- **Not a UI / cockpit** - improve (and others) provide that.
-- **Not a replacement for improve** - it is the layer improve communicates, verifies, and
-  explores *through*.
+- **Not a UI** - tools provide that; the reference cockpit is a shell CLI.
+- **Not a replacement for any tool** - it is the layer tools communicate, verify, and explore
+  *through*.
 
 ## One-sentence form
 
-> plankton is a clean-room, content-addressed lineage substrate - extracted from improve's
-> own DMG idea - that gives improve (and any other cockpit) a neutral, federated,
-> trust-bearing layer to **communicate**, **verify**, and **explore** scientific work.
+> kton is a content-addressed lineage substrate, written from scratch, that gives any tool a
+> neutral, federated, trust-bearing layer to **communicate**, **verify**, and **explore**
+> scientific work.

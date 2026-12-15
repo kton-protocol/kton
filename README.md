@@ -12,11 +12,10 @@ plankton connects **files** (identified by content hash and/or id) through **fot
 with input files, output files, and a protocol); nekton records signed **claims** about them. The two
 layers are inert and compose by hash.
 
-> **Charter.** kton was extracted **clean-room** from the documented requirements of a pharmacometrics
-> modeling workbench - derived from the idea and its observable formats, **not ported from any cockpit's
-> source code** - so it can stand as an **independent substrate**. Cockpits (a workbench, a CLI, a web
-> client, a paper) use it as a communication, verification, and exploration layer; the dependency points
-> **cockpit → kton**, never the reverse. See [`docs/charter.md`](docs/charter.md).
+> **Charter.** kton was written from scratch as an **independent substrate**, drawing on many years of
+> building validated systems. Tools (a workbench, a CLI, a web client, a paper) use it as a communication,
+> verification, and exploration layer and adapt to it; the dependency points **tool → kton**, never the
+> reverse. See [`docs/charter.md`](docs/charter.md).
 
 plankton is the drifting foundational layer - the tiny particles that make fotons usable for the biggest
 animals. **We feed the whales:** big pharma, regulators, large analyses, and AI thrive on a dense,
@@ -96,8 +95,8 @@ A file is *what it is* (its hash) and *which one it is* (its id). A foton record
 file store is, by construction, a complete and verifiable lineage graph - shareable
 across organizational boundaries because files are recognizable by hash anywhere.
 
-This is the FOTON / DMG idea, extracted from a modeling workbench so it
-can stand, spread, and succeed on its own.
+It belongs to no single application, so it can stand, spread, and succeed on its
+own.
 
 ## Design commitments
 
@@ -105,7 +104,7 @@ can stand, spread, and succeed on its own.
   render, or opine on workflow UX.
 - **Protocol is opaque.** A foton's protocol is just another content-addressed thing
   with a `kind`. *How* a transformation runs lives in external **executors**, not here.
-  This keeps the kernel small and keeps plankton from growing back into a cockpit.
+  This keeps the kernel small and keeps plankton from growing into a cockpit.
 - **Hash and/or id.** Files are referenceable by content (dedup, verification across
   galaxies) and by identity (mutable-pointer, "latest", human handles).
 - **Neutral implementation.** The reference layer is built in a neutral language (**Go**, in

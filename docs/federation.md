@@ -177,8 +177,7 @@ This is a real design constraint, called out so it isn't discovered late.
   see what you can fetch; decentralized by design.
 - **IPFS/IPNS** - content from any peer by CID.
 - **Software Heritage** - durable fallback source archive (the pin/retention role).
-- a modeling workbench's **cross-repo import** scripts - the in-house precursor, now made
-  first-class and cross-org.
+- a modeling workbench's **cross-repo import** scripts - repository-local, not federated.
 
 ## Requirements
 

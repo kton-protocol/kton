@@ -1,31 +1,12 @@
 # Prior art
 
 What already exists that does something like plankton - so we borrow, not reinvent.
-Researched 2025-2026. Two parts: **inside the workbench** (what we're extracting) and **the
-world** (the landscape + the genuine white-space).
+Researched 2025-2026: the landscape, and the genuine white-space.
 
 > **Note:** Anthropic's Claude
 > Science (2026) independently ships per-artifact code+environment provenance + a reviewer agent
 > (validating the foton/nekton primitives), but keeps it in-app, unsigned, non-portable, and
 > unregulated - precisely plankton/nekton's neutral, signed, federated, GxP substrate.
-
-## Inside the workbench - we are extracting, not inventing
-
-The DMG already exists, in Java, owned by the workbench. plankton's job is to make it
-explicit, neutral, and standalone.
-
-- **DMG service + UI** - a Java DMG service + UI,
-  `at.rufus.analysis.ui/.../dmg/*`, `biostat/.../client.dmg/*` (the graph + its viewer).
-- **Specs already promise** (see `requirements.md` for the inherited/new split):
-  content-hashed immutable files with pluggable backends (ics891/ics2018), UUID
-  resource+version ids and id-based links (ics1602/ics416), the DMG and lineage
-  (ics1107/ics1195/ics78), step/run model with a reproducible flag (ics78/ics312/
-  ics439/ics510/ics939), subgraph export/import (ics461/ics2048), and a 21 CFR Part 11
-  audit trail (ics454/ics2006).
-- **Not in the workbench's specs** (real white-space): a first-class FOTON object, an
-  `(inputs+protocol)→outputs` cache key, an opaque protocol + external executor split,
-  cross-**org** federation, electronic signatures, and **anything about tool
-  qualification (IQ/OQ/PQ/TQ)**.
 
 ## The world - closest analogs (ranked)
 

@@ -108,7 +108,7 @@ Protocol := {
 
 The **execution environment** is a typed, content-addressed, extensible entity carried in the
 protocol descriptor: `Environment{kind, ref, descriptor}` - kind ∈ {oci/docker-by-digest, nix,
-guix, renv, apptainer, conda, **workbench-tool-instance**, …}. Because it's in the protocol, it's
+guix, renv, apptainer, conda, **tool-instance**, …}. Because it's in the protocol, it's
 in `protocol.ref` and the **action key**: *same inputs + same protocol incl. the same
 environment → same outputs.* Docker-image-by-digest is one kind; it does not have to be Docker.
 
@@ -125,7 +125,7 @@ mechanical comparison behind them is computed by the reader from the fotons held
 
 An executor is anything that can fulfill protocols of a given kind: take the inputs +
 the protocol descriptor, run it, and produce outputs to register. Executors are how
-plankton stays a substrate instead of growing back into an application.
+plankton stays a substrate instead of growing into an application.
 
 ```
 Executor:  (inputs, protocol_descriptor) -> outputs
@@ -163,8 +163,7 @@ Registry := {
   viewer without it sees the aggregated data as plain files. When access is later granted,
   the private foton's output hash **==** the public foton's input hash, so the graphs
   **splice automatically and verifiably** - no manual stitching.
-- This is the standalone, *federated* equivalent of a modeling workbench's **DMG (Data Manipulation
-  Graph)** - extracted, so it belongs to no single application or host. See
+- This is a standalone, *federated* lineage graph: it belongs to no single application or host. See
   [federation.md](federation.md) and [attestation.md](attestation.md).
 - A "tree" or any other view is just a projection over this graph, owned by a cockpit.
 

@@ -50,7 +50,7 @@ input files, output files, and a **protocol** that connects the transformation.
 Because files are content-addressed, the same data is recognizable across galaxies
 even when named differently. Because fotons record the connecting transformation,
 lineage is complete by construction. Because the protocol is opaque, plankton stays
-small and never grows back into the application it was extracted from.
+small and never grows into an application.
 
 ## What plankton is not
 
