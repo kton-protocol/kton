@@ -118,8 +118,9 @@ to "evaluated over the head current at T."
 A verdict is valid **forever** as a statement about its inputs - "over head H, the gate returns
 COMPLETE" is a permanent fact, never invalidated. What is time-relative is its **standing**: it is the
 decision of record only until a newer anchored round supersedes it. New evidence never rewrites the
-sealed head; it opens a new round carrying a forward `supersededBy` link - exactly a data-cutoff
-followed by an amendment.
+sealed head; it opens a new round whose verdict-foton takes the superseded verdict as one of its
+inputs - exactly a data-cutoff followed by an amendment. The link runs backward, from the new verdict
+to the old one, because a signed record cannot be changed to point forward.
 
 Whether a reopen is honest or a fault is **decidable from anchor timestamps**: evidence anchored *after*
 T means the decision was sound and is merely superseded (an amendment); evidence anchored *before* T
