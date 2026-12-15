@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- **docs/federation.md: keeping a store in git** (kton-cockpit d5896c46). Commit `objects/`; keep
-  `.seq`, `peers.json` and lock files local. The append-only `*.jsonl` files merge with git's union
-  driver. Two checkouts writing one store conflict on nekton's `objects/.root`, and a shared `.root`
-  makes whoever merges last set every writer's head; so several writers keep one store each, read
-  together as a union. Docs only.
+- **docs/federation.md: keeping a store in git, to the branch model** (MH 15.12.). Replaces the
+  advice of #360 to union-merge nekton stores. One writer per store, on its own branch. Others' stores
+  are read in place as sources (`OpenUnion`, `ScopeHeads`), never merged. A common scope several
+  writers share is one chain, serialised by the push (fetch, sign on the head, push, sign again when
+  rejected). plankton records merge, with two limits: co-signatures and `material.jsonl`. Docs only.
 
 ## 0.5.6 — released 2026-12-09
 
