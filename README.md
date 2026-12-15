@@ -104,7 +104,7 @@ own.
   render, or opine on workflow UX.
 - **Protocol is opaque.** A foton's protocol is just another content-addressed thing
   with a `kind`. *How* a transformation runs lives in external **executors**, not here.
-  This keeps the kernel small and keeps plankton from growing back into a cockpit.
+  This keeps the kernel small and keeps plankton from growing into a cockpit.
 - **Hash and/or id.** Files are referenceable by content (dedup, verification across
   galaxies) and by identity (mutable-pointer, "latest", human handles).
 - **Neutral implementation.** The reference layer is built in a neutral language (**Go**, in

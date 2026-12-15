@@ -125,7 +125,7 @@ mechanical comparison behind them is computed by the reader from the fotons held
 
 An executor is anything that can fulfill protocols of a given kind: take the inputs +
 the protocol descriptor, run it, and produce outputs to register. Executors are how
-plankton stays a substrate instead of growing back into an application.
+plankton stays a substrate instead of growing into an application.
 
 ```
 Executor:  (inputs, protocol_descriptor) -> outputs
