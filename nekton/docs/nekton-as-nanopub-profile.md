@@ -1,5 +1,14 @@
 # nekton as a nanopublication profile - worked examples
 
+> **Status (16.12.2026).** This page began as a design sketch; where it and SPEC §7.4 or §14 differ,
+> the spec holds. What is built: `nekton export --nanopub` renders a signed claim as nanopublication
+> TriG, and `nekton nanopublish` re-signs that RDF with RSA (`npx:hasSignature`) and mints its Trusty
+> URI, linked back to the claim by `prov:wasDerivedFrom`. A claim id (`sha256` over canonical JSON)
+> and a Trusty URI (a hash over normalized RDF) are **different hashes by design**; a scope's id is
+> its seed's claim id, not a Trusty URI. Not built: reading a nanopublication into kton, publishing
+> to nanopub servers (the kernel opens no network sockets), and byte-exact calibration against the
+> nanopub ecosystem's own Trusty-URI normalizer. The examples below keep their sketch-era names.
+
 Reuse-don't-reinvent, made concrete. A nekton statement **is** a nanopublication; the seedchain is a
 `prev`/genesis link carried *inside* nanopublications; the tally stays a plankton foton. Below: the
 same `gxp/review` and a `vote` from our tooling, rendered as real nanopublication RDF (TriG), plus
@@ -19,11 +28,11 @@ the seed genesis and the chain link.
 > Rekor/Fulcio + in-toto/SLSA). The two do not interchange: the DSSE bytes are not the RDF bytes, and
 > Ed25519 is not the npx-conventional RSA. So the renderer does **not** emit `npx:hasSignature`; it
 > carries the DSSE attestation as nekton provenance (`nk:signedAs "in-toto/DSSE"`, `nk:keyid`,
-> `nk:dsseSignature`) and lets **content-addressing** (the trusty-URI = claim id) carry integrity. A
+> `nk:dsseSignature`) and lets **content-addressing** (the claim id, linked by `prov:wasDerivedFrom`) carry integrity. A
 > nekton-aware consumer verifies via `nekton verify`; a Rekor anchor (`kton anchor`) is our
 > network-trust witness, the Sigstore-world parallel to the nanopub network. To emit a
 > **network-verifiable** nanopublication one must **re-sign over the canonical RDF (RSA) at this export
-> edge** - that step is deliberately deferred (needs an RDF canonicalizer + RSA).
+> edge** - `nekton nanopublish` does that step.
 
 ## Anatomy recap
 
@@ -97,7 +106,7 @@ sub:pubinfo {
   this:
     pav:createdBy orcid:0000-0002-1825-0097 ;
     dct:created   "2026-06-30T18:25:22Z"^^xsd:dateTime ;
-    nk:scope      scope:muni-5101 ;               # ← seedchain: which scope (seed trusty URI)
+    nk:scope      scope:muni-5101 ;               # ← seedchain: which scope (the seed's claim id)
     nk:prev       <https://qm.acme.example/np/rev-3f0a.> .  # ← previous nanopub in this chain
   sub:sig
     npx:hasSignatureTarget this: ;
@@ -152,7 +161,7 @@ nanopublication was always able to carry.
 
 ## The seedchain, in nanopublications
 
-### The genesis (seed) nanopublication - its Trusty URI **is** the `scope_id`
+### The genesis (seed) nanopublication
 
 ```trig
 @prefix this: <https://qm.acme.example/np/seed-muni5101.> .
@@ -185,8 +194,10 @@ sub:pubinfo {
 }
 ```
 
-- **`scope_id` = this nanopublication's Trusty URI** (its content hash). Unforgeable, self-certifying.
-- **The county "connects" the municipality by holding this one Trusty URI** - the whole trust
+- **`scope_id` is the seed's claim id** (`sha256` over the canonical seed, SPEC §7.4), unforgeable
+  and self-certifying. The nanopublication's Trusty URI is a second, different hash over its RDF,
+  bound to the seed by `prov:wasDerivedFrom` (SPEC §14).
+- **The county "connects" the municipality by holding the `scope_id`** - the whole trust
   relationship is that value.
 - Every later nanopublication in the scope carries `nk:prev` → the previous one, and `nk:scope` →
   this seed. Remove or reorder any link and the chain breaks (`Seed ← vote ← … ← count-finished`).
@@ -233,6 +244,7 @@ assertion, it's a reproducible result that assertions point at.
   rather than forcing DSSE onto RDF or RDF onto fotons.
 - If you need a single internal convention, keep DSSE internally and **re-sign at the nanopublication
   edge on export**. Either way, decide this deliberately - it is the only place the reuse isn't free.
+  *(Decided: kton keeps DSSE as the record and re-signs at the edge, with `nekton nanopublish`.)*
 
 ## What remains genuinely yours to build
 
