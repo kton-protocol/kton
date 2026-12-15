@@ -109,7 +109,7 @@ Three use cases, one mechanism:
 ### F7 - Tool qualification (the keystone use case)
 
 > **Layer split.** The *mechanical* comparison (F7.1–F7.4: the reference foton, the re-run, the
-> L0/L1/L2 compare) is a **plankton** `kind=compare` foton. The *confirmation* - the signed
+> L0/L1/L2 compare) is computed by the reader from **plankton** fotons. The *confirmation* - the signed
 > **verdict/acceptance** (F7.5) and the **environment-qualification attestation** (F7.7) - is the
 > **nekton** layer, not the plankton kernel. See [../nekton/spec/SPEC.md](../nekton/spec/SPEC.md)
 > and [attestation.md](attestation.md).
@@ -132,7 +132,7 @@ Three use cases, one mechanism:
 - **F7.5** A qualification verdict records the **level reached**, the **criteria ids**,
   and the **residual diff**; comparison is like-for-like (same tool version + estimation
   method) or downgraded to "consistency", not "reproduction". [NEW.] *(The mechanical diff is
-  a plankton `kind=compare` foton; its signed **acceptance** as a verdict is a **nekton** claim -
+  computed by the reader from the fotons held; its signed **acceptance** as a verdict is a **nekton** claim -
   see [../nekton/spec/SPEC.md](../nekton/spec/SPEC.md).)*
 - **F7.6** Qualification produces a durable, signed record (validation-as-byproduct of
   normal lineage capture; cf. copy-graph-to-qualified-workflow). [NEW.]

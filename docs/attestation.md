@@ -85,7 +85,8 @@ ids - fully auditable.
 These requirements are realised by the **nekton** layer (extracted from plankton), not by the
 plankton kernel:
 - **F7.4–F7.6** qualification verdicts are *confirmation claims* (nekton) - the mechanical L0/L1/L2
-  comparison is a plankton `kind=compare` foton; its signed *acceptance* is a nekton claim.
+  comparison is computed by the reader from the fotons held; the signed reproduction is a nekton
+  claim carrying its level (SPEC §9).
 - **F12** provenance/attestation layer - realised as nekton (`requirements.md`).
 - **N3** GxP e-signatures: a nekton claim *is* an electronic signature (signer + meaning +
   timestamp), satisfying 21 CFR Part 11 §11.

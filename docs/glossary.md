@@ -102,8 +102,8 @@ See `../nekton/spec/SPEC.md` and [[attestation]].
 = GxP four-eyes.
 
 **Identity confirmation** - an `identity-equivalent` [[nekton]] claim over a **ray-pair**:
-"ray A ≡ ray B under criteria C." (The mechanical L0/L1/L2 comparison is a plankton
-`kind=compare` foton; the signed *acceptance* of its verdict is this nekton claim.)
+"ray A ≡ ray B under criteria C." (The mechanical L0/L1/L2 comparison is computed by the
+reader from the fotons held; the signed *acceptance* of its verdict is this nekton claim, SPEC §9.)
 Confirmation is **ray-level, not per-foton**, because normalized identity lives at ray
 endpoints. See [[reproduction-identity]].
 

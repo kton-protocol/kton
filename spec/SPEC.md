@@ -693,8 +693,8 @@ the projection, not over the record.
 ## 9 Reproduction and normalization
 
 A reproduction is stated as a nekton claim: subject the reproduced foton, predicate the convention
-term `nk:reproduces` (spec/vocabulary.md), carrying `level` and, for L1, `normalizer` (the normalizer
-potential's id). The comparison behind it is computed by the reader from fotons already held (the
+term `nk:reproduces` (spec/vocabulary.md), carrying `reproducedBy` (the candidate that reproduces it),
+`level` and, for L1, `normalizer` (the normalizer potential's id). The comparison behind it is computed by the reader from fotons already held (the
 reference `plankton reproduces`); it is not recorded as a foton of its own.
 
 - **Reproduction levels:** **L0** byte-identical; **L1** canonical-identical after a declared

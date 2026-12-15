@@ -98,10 +98,10 @@ A PASS is durable qualification evidence (F7.4). Comparison is always **like-for
 same tool version + estimation method, or the verdict is downgraded to "consistency", not
 "reproduction".
 
-> **Layer note.** The comparator (`kind=compare`) and its verdict *file* are a **plankton**
-> foton - a machine-verifiable result. **Accepting** that verdict as a qualification -
-> signing "this ray meets OQ criteria C" - is a **nekton** claim over the verdict's subject
-> hash, not a plankton record. Mechanical comparison → plankton; signed acceptance → nekton
+> **Layer note.** The mechanical comparison is computed by the reader from the **plankton**
+> fotons it holds (`plankton reproduces`); it is not recorded as a foton of its own. **Accepting**
+> it - a reproduction at a level, or "this ray meets OQ criteria C" - is a **nekton** claim
+> (SPEC §9), not a plankton record. Mechanical comparison → the reader; signed acceptance → nekton
 > ([../nekton/spec/SPEC.md](../nekton/spec/SPEC.md), [attestation.md](attestation.md)).
 
 ## Spectrum - a tool/environment validation (an application of the above)

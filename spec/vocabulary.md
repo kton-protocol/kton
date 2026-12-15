@@ -30,7 +30,7 @@ and versioned:
 | foton | `https://kton.dev/foton/v0` | a reproducible result: inputs → protocol → outputs (Clause 6) |
 | claim | `https://kton.dev/claim/v0` | a signed subject–predicate–object attestation (Clause 7) |
 | scope / seed | `https://kton.dev/scope/v0` | the structural chain grammar (Clause 7.4) |
-| reproduces (L0/L1/L2) | `nk:reproduces` | convention: a reproduction claim, carrying `level` (L0/L1/L2) and, for L1, `normalizer` (Clause 9). The kernel carries it and checks nothing in it |
+| reproduces (L0/L1/L2) | `nk:reproduces` | convention: a reproduction claim about the reproduced foton, carrying `reproducedBy` (the candidate), `level` (L0/L1/L2) and, for L1, `normalizer` (Clause 9). The kernel carries it and checks nothing in it |
 | spectrum / fulfilment | (spectrum object) | a tool/environment definition + its fulfilment (Clause 10) |
 | qualifies-as | `nk:qualifies-as` | convention: binds a concrete env/tool to an env/tool spectrum (Clause 6.5/10). The kernel carries it and checks nothing in it |
 | env-spectrum | (a `SpectrumId`) | an environment qualification class (Clause 6.5) |
