@@ -110,10 +110,28 @@ Mirror scope is your choice: a single ray, a scope, or a whole public registry.
 
 ## Keeping a store in git
 
-A store can live in a git repository and travel by push, pull and merge. Commit the records, and keep
-each checkout's bookkeeping local.
+A store can live in a git repository. Where several people or processes write in parallel, the rule
+that keeps it sound is **each store is written from one branch, by one writer at a time, and nekton is
+never merged**:
 
-| Commit | Keep local (`.gitignore`) |
+- **Each writer writes its own store, on its own branch; a common scope is the exception below.** A
+  root belongs to a store, and nekton's `objects/.root` records the entry that store's own chain
+  continues from: local state, which one writer at a time moves. No store is written from two
+  branches.
+- **Others' stores are read in place, never merged.** A reader checks out (or fetches) the other
+  branches and reads their stores as sources: `OpenUnion(dirs...)`, or `ScopeHeads(scope, dirs...)` for
+  one scope's heads. Nothing is copied into the reader's own store. A scope written in two stores is
+  read whole by the union. If two writers continue it from the same head it has two heads, both valid,
+  and the fork is reported, never rejected (§7.4).
+- **A common scope several writers share is written as one chain, serialised by the push.** The
+  writer fetches, signs its claim on the scope's current head, commits and pushes. A rejected push
+  means someone else was first: discard the unpublished claim, fetch, and sign again on the new head.
+  The host's ref update is atomic, so the push is the lock. The scope keeps one head, so its order and
+  completeness can be checked. Every writer continues from what it fetched, so `objects/.root` moves
+  forward without conflicts.
+- **Commit the records; keep the bookkeeping local.**
+
+| Commit | Keep local (`.gitignore`, and untracked) |
 |---|---|
 | `objects/` - the record files, `*.nekton.jsonl`, `*.material.jsonl`, `material.jsonl`, `.format`, nekton's `.root` | `.seq`, `peers.json`, `*.lock` |
 
@@ -121,28 +139,15 @@ each checkout's bookkeeping local.
   Two stores that hold the same records in a different order number them differently. A checkout
   without `.seq` opens normally: the first writing open numbers what it holds under a new epoch, and a
   follower that sees the epoch change syncs again from 0.
-- **The append-only files merge with git's union driver.** Line order in a file means nothing to the
-  kernel: a claim's place is its `prev`, and a line whose `prev` comes later is held until it
-  resolves. A line on both sides is one claim, with its signatures unioned:
-
-  ```
-  # .gitattributes
-  *.nekton.jsonl   merge=union
-  *.material.jsonl merge=union
-  material.jsonl   merge=union
-  ```
-
-- **One store per writer.** A root belongs to a store, and nekton's `objects/.root` records the entry
-  that store's own chain continues from: local state, which committing makes shared. Two checkouts
-  writing one store conflict on it, and whoever merges last sets every writer's head. Resolving with
-  your own side keeps your head only in your checkout. The next pull of another writer's merge brings
-  their head: your earlier entries then count as off-chain in your own store, and your next one
-  continues their chain. So for several writers, keep one store per writer and read them together as
-  a union (`OpenUnion`). Then nothing conflicts, and only a scope the writers share can fork: if two
-  writers continue it from the same head, it has two heads, both valid, and the fork is reported,
-  never rejected (§7.4).
-- **A held reader after a merge.** A merge that rewrote a file instead of appending to it makes
-  `Refresh` return `ErrNeedsReopen`: open the store again.
+- **plankton records can be merged.** A foton is one content-addressed file, so the same foton on two
+  sides is the same bytes. Two limits remain. A co-signature over the same payload is merged into the
+  foton's existing file, so two branches that add different signatures to one foton conflict on it.
+  (A twin with a different payload, e.g. another carried `uri`, is not merged: the stored payload
+  stays, so two branches that store different twins also conflict on the file.) And `material.jsonl` is one shared,
+  appended file; line order in it means nothing, so git's union driver (`material.jsonl merge=union`
+  in `.gitattributes`) merges it.
+- **A held reader whose files changed under it.** When a fetch, checkout or reset rewrote a file
+  instead of appending to it (a discarded claim makes a file shorter), `Refresh` returns `ErrNeedsReopen`: open the store again.
 
 ## Trust across the federation
 
