@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **SPEC §14 and the nanopublication profile say what is built** (comms 481065a2, for a kton.dev
+  page). `nekton nanopublish` already RSA-signs and mints a Trusty URI; SPEC §14 called both external
+  steps. The profile doc said a Trusty URI equals the claim id and a scope's id; they are different
+  hashes, bound by `prov:wasDerivedFrom`. It now carries a status note: no import, no upload to
+  nanopub servers, no calibration against the ecosystem's normalizer yet. Docs only.
+
 - **SPEC §7.2 says what `when` is** (kton-cockpit 143fe1da, for kton.dev readers): the signer's
   clock, checked for its form only; a reader that needs a time no signer chooses uses an anchor
   (§8.1, §13); that it is UTC is not checked. docs/trust.md §4: a superseding verdict-foton takes

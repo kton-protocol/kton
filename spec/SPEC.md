@@ -944,9 +944,11 @@ legitimately differs from the claim's multihash id, **by design**. The binding b
 an **explicit provenance reference** (the projection carries a back-reference to the source claim id),
 NOT an assumption of hash equality. The way back from a projection to the authoritative claim is via
 that reference. In the reference implementation, `nekton export --nanopub` renders this projection with
-a *pre-Trusty* namespace (the source claim id stands in for the not-yet-minted Trusty URI); computing
-the real Trusty-URI hash and RSA-signing per the nanopublication convention are external-toolchain
-steps (§1, out of scope). The source binding is always the explicit `prov:wasDerivedFrom` reference.
+a *pre-Trusty* namespace (the source claim id stands in for the not-yet-minted Trusty URI), and
+`nekton nanopublish` RSA-signs the normalized RDF per the nanopublication convention and mints its
+Trusty URI. Byte-exact agreement with the nanopublication ecosystem's own normalizer is not yet
+calibrated, and publishing to nanopublication servers is outside the kernel, which opens no network
+connection. The source binding is always the explicit `prov:wasDerivedFrom` reference.
 *(Scenario 10.)*
 
 **One content IRI.** In every RDF projection, a content address `sha256:<hex>` - a file, a foton, a
