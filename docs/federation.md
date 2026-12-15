@@ -108,6 +108,40 @@ and append-only, mirroring is just **sync (above) with persistence**:
 
 Mirror scope is your choice: a single ray, a scope, or a whole public registry.
 
+## Keeping a store in git
+
+A store can live in a git repository and travel by push, pull and merge. Commit the records, and keep
+each checkout's bookkeeping local.
+
+| Commit | Keep local (`.gitignore`) |
+|---|---|
+| `objects/` - the record files, `*.nekton.jsonl`, `*.material.jsonl`, `material.jsonl`, `.format`, nekton's `.root` | `.seq`, `peers.json`, `*.lock` |
+
+- **`.seq` is local numbering** (SPEC §12): the positions a follower's cursor is compared against.
+  Two stores that hold the same records in a different order number them differently. A checkout
+  without `.seq` opens normally: the first writing open numbers what it holds under a new epoch, and a
+  follower that sees the epoch change syncs again from 0.
+- **The append-only files merge with git's union driver.** Line order in a file means nothing to the
+  kernel: a claim's place is its `prev`, and a line whose `prev` comes later is held until it
+  resolves. A line on both sides is one claim, with its signatures unioned:
+
+  ```
+  # .gitattributes
+  *.nekton.jsonl   merge=union
+  *.material.jsonl merge=union
+  material.jsonl   merge=union
+  ```
+
+- **Two checkouts writing one store make forks.** If both continue a scope from the same head, the
+  scope has two heads after the merge. Both are valid and the fork is reported, never rejected
+  (§7.4). nekton's `objects/.root` names the store's root and the entry its own chain continues from,
+  so two checkouts that both write conflict on it. Resolving with your own side keeps "continue from
+  the entry you appended"; the root chain then shows a fork too. A root belongs to a store. So for
+  several writers, the cleaner layout is one store per writer, read together as a union
+  (`OpenUnion`): nothing conflicts, and only scopes the writers share can fork.
+- **A held reader after a merge.** A merge that rewrote a file instead of appending to it makes
+  `Refresh` return `ErrNeedsReopen`: open the store again.
+
 ## Trust across the federation
 
 Seeing a foreign ray ≠ trusting it. Trust is carried by **attestations** (`authored` /
