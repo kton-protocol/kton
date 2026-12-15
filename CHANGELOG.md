@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **SPEC §7.2 says what `when` is** (kton-cockpit 143fe1da, for kton.dev readers): the signer's
+  clock, checked for its form only; a reader that needs a time no signer chooses uses an anchor
+  (§8.1, §13). docs/trust.md §4 links a superseding verdict through `replaces`, not a
+  `supersededBy` field. Docs only.
+
 ## 0.5.7 — released 2026-12-15
 
 ### Upgrading from 0.5.6
