@@ -79,7 +79,7 @@ The discipline that keeps nekton small is the analogue of plankton's *opaque pro
   reasoner. (AAA: Anyone can say Anything about Any topic, signed.)
 
 This is what stops nekton from growing into an ontology platform, exactly as the opaque
-protocol stops plankton from growing back into the workbench.
+protocol stops plankton from growing into a workbench.
 
 ## Non-goals (what nekton deliberately is **not**)
 
