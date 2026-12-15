@@ -458,6 +458,12 @@ Claim := {
   cannot be altered after signing), but the kernel does NOT enforce that it matches the signing key -
   the authoritative identity is the **keyid** (§8). A consumer that trusts a named identity MUST check
   the keyid, not `by`; a reader SHOULD present the proven keyid at least as prominently as `by`.
+- **`when` is the signer's clock, not a trusted time.** It is covered by the signature, and a
+  conforming kernel checks only its form (RFC 3339) on ingest; that it is UTC, as the grammar asks,
+  is not checked, and an offset such as `+02:00` is accepted. A well-formed `when` in the past or the
+  future is accepted: the kernel cannot know the time a record was signed, and a key can be used to
+  sign any date. A reader that needs a time no signer can choose uses an anchor, such as a
+  transparency-log entry carried as verification material (§8.1, §13), whose time is the log's.
 - `object` MAY be omitted (unary predicates such as `reviewed`), a `Ref`, a `Literal`, or an
   identity reference `{ id: string }` (a DID, a key IRI, a pinned image, a spectrum IRI). An `id`
   object is indexed like a `Ref` (a content hash in it is normalized as one); the kernel does not

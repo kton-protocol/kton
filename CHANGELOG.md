@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **SPEC §7.2 says what `when` is** (kton-cockpit 143fe1da, for kton.dev readers): the signer's
+  clock, checked for its form only; a reader that needs a time no signer chooses uses an anchor
+  (§8.1, §13); that it is UTC is not checked. docs/trust.md §4: a superseding verdict-foton takes
+  the old verdict as an input, instead of a `supersededBy` link. Docs only.
 - **docs/charter.md rewritten: kton was written from scratch** (MH 15.12., via comms). The charter
   said kton was a clean-room implementation derived from another product's requirements; it was not.
   It now states the mission, the independence and the three layers, and that tools adapt to kton.
