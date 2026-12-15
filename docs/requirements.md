@@ -153,7 +153,7 @@ Three use cases, one mechanism:
 
 ### F11 - Global addressability & publishing subgraphs (papers / WebRay)
 - **F11.1** Every file and every foton is independently **globally addressable and
-  citable** (URL form).
+  citable** (URL form) (strengthens F2.4).
 - **F11.2** Publish a subgraph as a citable package (a **WebRay**): a paper references
   fotons+files by global address; a reader fetches any step, verifies it by hash, and
   re-runs the runnable ones.
@@ -177,7 +177,7 @@ Three use cases, one mechanism:
 - **F12.4** An attestation is a **digitally signed claim** (signer + meaning + timestamp)
   = a 21 CFR Part 11 electronic signature; carries evidence (e.g. the comparator verdict
   foton) and criteria ids. **nekton** (not the plankton kernel) **stores and verifies**
-  attestations; it does not produce them.
+  attestations; it does not produce them (part of N3).
 - **F12.7** **Sign claims, not bytes** - content-addressing secures bytes (integrity);
   signatures add attribution. Use a **DSSE-style envelope** signed over literal payload
   bytes (keeps signing independent of foton canonical-hashing, N6).

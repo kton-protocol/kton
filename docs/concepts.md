@@ -108,7 +108,7 @@ Protocol := {
 
 The **execution environment** is a typed, content-addressed, extensible entity carried in the
 protocol descriptor: `Environment{kind, ref, descriptor}` - kind ∈ {oci/docker-by-digest, nix,
-guix, renv, apptainer, conda, **workbench-tool-instance**, …}. Because it's in the protocol, it's
+guix, renv, apptainer, conda, **tool-instance**, …}. Because it's in the protocol, it's
 in `protocol.ref` and the **action key**: *same inputs + same protocol incl. the same
 environment → same outputs.* Docker-image-by-digest is one kind; it does not have to be Docker.
 

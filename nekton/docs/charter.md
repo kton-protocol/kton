@@ -5,8 +5,8 @@
 lineage substrate too big - and they are not reproducible facts, they are **signed
 commitments**. They belong in their own layer.
 
-**Mission.** A minimal, federated registry of **signed semantic commitments** that plankton,
-the workbench, and others use to attest reviews, performed tool validations, risk decisions, votes,
+**Mission.** A minimal, federated registry of **signed semantic commitments** that plankton
+and any tool use to attest reviews, performed tool validations, risk decisions, votes,
 delegations, and equivalence - anything that is *true because someone accountable signed it*.
 
 nekton is a **sister layer** to plankton, not a part of it. The dependency points
