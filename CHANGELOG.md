@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **SPEC follows practice** (MH 15.12., architecture cleanup). No validity changes: every record
+  valid before is valid after, and the kernel checks nothing new.
+  - §9: a reproduction is stated as a nekton claim (`nk:reproduces`) carrying `level` and, for L1,
+    `normalizer`. The comparison is computed by the reader; there is no `compare` foton. The MUST
+    that a reproduction claim carries its level stays, as a reader rule.
+  - `nk:reproduces` and `nk:qualifies-as` are convention names (vocabulary.md §2), exported as
+    `vocab.ConventionTerms()` (`vocab.Reproduces`, `vocab.QualifiesAs`) beside `ScopeTerms`, not in
+    `Terms()`.
+  - `nk:confirmed` leaves the protocol vocabulary; a confirmation is application vocabulary.
+  - §7.4: a seed's `by` and `when` are written by the reference, not checked by the kernel.
+  - §5.3: the kernels use the standard library only, with `x/crypto/blowfish` (plus `x/term`,
+    `x/sys`) for encrypted OpenSSH keys as the one exception, as README says.
+  - §6.3: an input without a path is keyed in the action key by its hash, with a new conformance
+    vector (`testdata/foton-pathless.*`, `TestGoldenPathlessInput`).
+  - §7.2: a claim `object` may be an identity reference `{ id }`, indexed like a `Ref`.
+  - §10: a spectrum member's `model` and `data` are strings (a hash or a URI).
+  - §11: retraction and supersession are a later claim naming the replaced claim in `replaces`.
 - **docs/federation.md: keeping a store in git, to the branch model** (MH 15.12.). Replaces the
   advice of #360 to union-merge nekton stores. One writer per store, on its own branch. Others' stores
   are read in place as sources (`OpenUnion`, `ScopeHeads`), never merged. A common scope several

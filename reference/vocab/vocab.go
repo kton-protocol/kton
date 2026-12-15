@@ -91,6 +91,18 @@ func ClaimTerms() []string {
 	}
 }
 
+// Convention predicates for reproduction and qualification (SPEC §9, §10, vocabulary.md §2). Like the
+// scope terms they are readers' conventions, not kernel rules: the kernel carries such a claim and
+// checks nothing in it. Exported so applications use the one name instead of minting their own.
+const (
+	Reproduces  = NS + "reproduces"
+	QualifiesAs = NS + "qualifies-as"
+)
+
+// ConventionTerms returns the reproduction and qualification predicates. They are not in Terms():
+// the kernel never writes them.
+func ConventionTerms() []string { return []string{Reproduces, QualifiesAs} }
+
 // ScopeTerms returns the scope convention terms, in a fixed order. They are not in Terms, which
 // lists what the kernel's renderings write.
 func ScopeTerms() []string { return []string{SealedAt, ClosedAt, ReopenedAt} }

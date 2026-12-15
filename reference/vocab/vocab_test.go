@@ -53,3 +53,29 @@ func TestScopeTermsAreNotKernelTerms(t *testing.T) {
 		t.Errorf("ScopeTerms has %d distinct terms, want 3", len(seen))
 	}
 }
+
+// The reproduction and qualification conventions are terms in the namespace, distinct from each
+// other, from the scope conventions and from every kernel term (SPEC §9, vocabulary.md §2).
+func TestConventionTermsAreNotKernelTerms(t *testing.T) {
+	other := map[string]bool{}
+	for _, term := range append(Terms(), ScopeTerms()...) {
+		other[term] = true
+	}
+	seen := map[string]bool{}
+	for _, term := range ConventionTerms() {
+		local := strings.TrimPrefix(term, NS)
+		if local == term || local == "" || strings.ContainsAny(local, "/#") {
+			t.Errorf("%q is not a term in %s", term, NS)
+		}
+		if other[term] {
+			t.Errorf("%s is listed in Terms or ScopeTerms as well", term)
+		}
+		if seen[term] {
+			t.Errorf("%s is listed twice", term)
+		}
+		seen[term] = true
+	}
+	if !seen[NS+"reproduces"] || !seen[NS+"qualifies-as"] || len(seen) != 2 {
+		t.Errorf("ConventionTerms = %v, want reproduces and qualifies-as", ConventionTerms())
+	}
+}

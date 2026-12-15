@@ -1,0 +1,31 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "out/summary.csv",
+      "digest": {
+        "sha256": "9f2c4b1d6a8e3f5071c2d4e6b8a0f1e3d5c7b9a1e2f4d6c8b0a2e4f6d8c0b2a4"
+      }
+    }
+  ],
+  "predicateType": "https://kton.dev/foton/v0",
+  "predicate": {
+    "inputs": [
+      {
+        "digest": {
+          "sha256": "f96b27171838193998ec3c2c7fc61fa13a392da97b78b8193eb5994f3d077c88"
+        }
+      },
+      {
+        "name": "params.json",
+        "digest": {
+          "sha256": "1c3e5a7b9d0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c"
+        }
+      }
+    ],
+    "protocol": {
+      "kind": "r",
+      "ref": "sha256:3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c"
+    }
+  }
+}

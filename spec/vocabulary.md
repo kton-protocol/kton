@@ -30,16 +30,15 @@ and versioned:
 | foton | `https://kton.dev/foton/v0` | a reproducible result: inputs → protocol → outputs (Clause 6) |
 | claim | `https://kton.dev/claim/v0` | a signed subject–predicate–object attestation (Clause 7) |
 | scope / seed | `https://kton.dev/scope/v0` | the structural chain grammar (Clause 7.4) |
-| reproduces (L0/L1/L2) | `nk:reproduces`, `level_reached` | reproduction identity level (Clause 9) |
+| reproduces (L0/L1/L2) | `nk:reproduces` | convention: a reproduction claim, carrying `level` (L0/L1/L2) and, for L1, `normalizer` (Clause 9). The kernel carries it and checks nothing in it |
 | spectrum / fulfilment | (spectrum object) | a tool/environment definition + its fulfilment (Clause 10) |
-| qualifies-as | `nk:qualifies-as` | binds a concrete env/tool to an env/tool spectrum (Clause 6.5/10) |
+| qualifies-as | `nk:qualifies-as` | convention: binds a concrete env/tool to an env/tool spectrum (Clause 6.5/10). The kernel carries it and checks nothing in it |
 | env-spectrum | (a `SpectrumId`) | an environment qualification class (Clause 6.5) |
 | action_key | (computed) | the identity of a computation, inputs+protocol (Clause 6.3) |
 | declared step | `nk:declared` | a step its signer declares was not observed by a recorder: `protocol.descriptor.declared` = `hand` (a person stated it) or `heuristic:<name>` (a tool inferred it); absent = not declared by its signer (which does not make it observed). Projected as written; the kernel does not act on it (Clause 6.2) |
 | conditional foton | `protocol.conditions` | a foton reproducible only under conditions (Clause 6.2). Conventional `kind`s: `database`, `network`, `clock`, `random`, `license`, `manual` (a person did the step; `ref` names the procedure followed, never the person - who did it is the signature's business), `llm` (a language-model agent did the step; `ref` = model or agent id where known, self-declared; add `network` only if the step also read other remote state) - the kernel acts on presence, not on the value ([#249](https://github.com/kton-protocol/kton/issues/249)) |
 | registers | `nk:registers` | a root entry: this store opened the subnekton whose seed is the subject (Clause 7.4, [#213](https://github.com/kton-protocol/kton/issues/213)) |
 | replaces | `nk:replaces` | the claim this claim replaces: the reserved template field `replaces`, a claim id, projected under this IRI whatever an alias file maps the name to ([#257](https://github.com/kton-protocol/kton/issues/257)). What is in force is the reader's verdict, not the kernel's |
-| confirmed | `nk:confirmed` | a lightweight general confirmation (no regulatory weight) |
 | sealed at | `nk:sealedAt` | a seal: subject a scope's seed, object the head that scope stood at as `{"hash": "sha256:…"}` (the head's claim id, not an IRI), the claim chained into its parent scope. The parent now carries that head, so a tail dropped from the scope afterwards is detectable (Clause 7.4) |
 | closed at | `nk:closedAt` | a close: as a seal, and the scope is finished; a reader may leave it out of what it loads. Subject the seed, object the head at closing (`{"hash": "sha256:…"}`), chained into the parent |
 | reopened at | `nk:reopenedAt` | a reopen: subject a closed scope's seed, object its head at reopening (`{"hash": "sha256:…"}`), chained into the parent after the close it lifts |
@@ -57,6 +56,13 @@ leaves sealing rules to readers, and the kernel never interprets these predicate
 close a reader accepts (who may sign it, and which of several counts) is the reader's rule. So is
 what a reader does when a scope grew past the head a seal or close names. The reference exports the
 three names beside the kernel's terms (`ScopeTerms`), so applications don't mint them again.
+
+`nk:reproduces` and `nk:qualifies-as` are convention names in the same sense. Clause 9's rule that a
+reproduction claim carries its level and normalizer is a reader rule. The reference exports both
+beside the kernel's terms (`ConventionTerms`); neither is in `Terms()`.
+
+A general confirmation is application vocabulary (§3): `nk:confirmed` is no longer a protocol term.
+An application that confirms things mints its own term.
 
 ## 3. Application / example vocabulary (NOT the protocol)
 
@@ -81,7 +87,9 @@ never requires them. They live in aliases/templates, not the spec.
 
 ## 4. Deprecated
 
-- **`identity-equivalent`** → removed. Byte/canonical identity is `reproduces` at `level_reached: L0`/`L1`
+- **`nk:confirmed`** → removed from the protocol vocabulary (15.12.2026): a lightweight confirmation
+  is application vocabulary (§3).
+- **`identity-equivalent`** → removed. Byte/canonical identity is `reproduces` at `level: L0`/`L1`
   (Clause 9); logical identity is `owl:sameAs`. There is no separate native term.
 - **`nk:actsAs`** → alias of **`sec:controller`** (W3C Security Vocabulary). Key-to-principal control
   reuses the published DID / Verifiable-Credential vocabulary; `actsAs` is kept only as an alias
