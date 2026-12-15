@@ -181,9 +181,11 @@ non-double-representable integers, but routes values through the platform JSON l
 and does not yet hard-reject lone surrogates. This affects only malformed input; well-formed records are
 fully JCS-conformant and the conformance vectors verify byte-for-byte.)*
 
-*The reference implementation cannot follow the SHOULD above: the kernels carry **zero third-party
-dependencies** - the property that keeps them auditable and WebAssembly-compilable - so its JCS is
-hand-rolled, 392 lines of it. What stands in for "tested" is the frozen conformance vectors of
+*The reference implementation cannot follow the SHOULD above: the kernels use the Go standard
+library only - the property that keeps them auditable and WebAssembly-compilable - so its JCS is
+hand-rolled, 392 lines of it. The one exception is `golang.org/x/crypto/blowfish` (with `x/term` and
+`x/sys`), maintained by the Go team, for reading an encrypted OpenSSH signing key (`plankton/keys`);
+nothing that canonicalizes, hashes or verifies depends on it. What stands in for "tested" is the frozen conformance vectors of
 Clause 15, a fuzz target asserting `canon(canon(x)) == canon(x)` over machine-generated input, and the
 RFC 8785 example set. An implementation that CAN take a dependency should take one; this one weighs
 the two and chooses.*
@@ -287,7 +289,9 @@ Protocol := {
 - **action key** = `sha256(canon({ inputs: {relpath → hash}, protocol: P }))`, the identity of the
   *computation* (inputs and protocol only; outputs are NOT included). Two fotons with equal action key
   describe the same computation. The preimage MUST be formed as follows:
-  - **inputs** — the `{relpath → hash}` map. Two inputs sharing a `relpath` with different hashes MUST be
+  - **inputs** — the `{relpath → hash}` map. An input without a `path` is keyed by its `hash`
+    (the hash string as written, e.g. `"sha256:…"`), so a pathless input still enters the computation
+    identity. Two inputs sharing a `relpath` with different hashes MUST be
     rejected: the map cannot hold both, and a silent last-wins would erase an input from the computation
     identity (letting a 2-input foton falsely reuse a 1-input result).
   - **protocol `P`** —
@@ -413,8 +417,9 @@ its meaning; v0 and v1 records of the same work are two records (6.3). The actio
 the statement version.
 
 The kernel records exactly **one** plankton predicate type - the foton. Signed statements *about*
-fotons are nekton claims (Clause 7). The mechanical L0/L1/L2 comparison of two results is itself a
-foton (`protocol.kind = "compare"`); its **acceptance** is a nekton claim (Clause 9).
+fotons are nekton claims (Clause 7). A reproduction is stated as a nekton claim carrying its level
+(Clause 9); the mechanical L0/L1/L2 comparison behind it is computed by the reader from the fotons
+already held, and is not itself recorded as a foton.
 
 ## 7 The nekton layer - attestations
 
@@ -453,7 +458,10 @@ Claim := {
   cannot be altered after signing), but the kernel does NOT enforce that it matches the signing key -
   the authoritative identity is the **keyid** (§8). A consumer that trusts a named identity MUST check
   the keyid, not `by`; a reader SHOULD present the proven keyid at least as prominently as `by`.
-- `object` MAY be omitted (unary predicates such as `reviewed`), a `Ref`, or a `Literal`.
+- `object` MAY be omitted (unary predicates such as `reviewed`), a `Ref`, a `Literal`, or an
+  identity reference `{ id: string }` (a DID, a key IRI, a pinned image, a spectrum IRI). An `id`
+  object is indexed like a `Ref` (a content hash in it is normalized as one); the kernel does not
+  interpret it.
 - **A `Literal.value` that is a measurement MUST be a JSON string.** A claim's `object` is the one
   place in nekton where a free-form quantity enters the record, and a claim id is `sha256(canon(Claim))`
   - so a value that an IEEE-754 double cannot hold exactly would be signed in its rounded form and the
@@ -482,7 +490,9 @@ nesting), never meaning.
 
 - **Seed.** A seed is a signed Statement with `predicateType = "https://kton.dev/scope/v0"` and
   predicate `{ scope, genesis: true, by, when, parent?, responsible?: [Identity] }`. A scope's identity
-  is `scope_id = sha256(canon(Seed))`. `by` and `when` are the §7.2 fields every statement carries;
+  is `scope_id = sha256(canon(Seed))`. `by` and `when` are written by the reference on every seed,
+  as on every statement, but a kernel does not check them on a seed: the §7.2 required-field rule
+  applies to claims, and a seed is governed by the structural fields alone;
   `responsible` is OPTIONAL and the reference emits none - its *meaning* is convention (below), so
   requiring its presence would be the kernel enforcing a convention it does not interpret. A seed MUST NOT carry `prev`. `genesis: true` is admissible ONLY on
   a seed: a conforming kernel MUST reject `genesis: true` on any non-`scope/v0` statement.
@@ -682,15 +692,18 @@ the projection, not over the record.
 
 ## 9 Reproduction and normalization
 
-A reproduction is expressed as a `compare` foton (6.6) over `(reference, candidate, criteria)` inputs,
-and its acceptance as a nekton claim.
+A reproduction is stated as a nekton claim: subject the reproduced foton, predicate the convention
+term `nk:reproduces` (spec/vocabulary.md), carrying `reproducedBy` (the candidate that reproduces it),
+`level` and, for L1, `normalizer` (the normalizer potential's id). The comparison behind it is computed by the reader from fotons already held (the
+reference `plankton reproduces`); it is not recorded as a foton of its own.
 
 - **Reproduction levels:** **L0** byte-identical; **L1** canonical-identical after a declared
   normalizer; **L2** within a declared numeric tolerance.
 - **A reproduction claim MUST carry its level and its normalization.** A claim asserting that a result
   reproduces another, without stating the comparison level (and, for L1, the normalizer potential it was
   compared under), is **ill-formed** and a conforming consumer MUST reject it as such. "Reproduced"
-  alone is not a well-formed statement. *(Scenario 6.)*
+  alone is not a well-formed statement. This is a **reader rule**: the kernel carries the claim
+  unchanged and does not check its fields (§7, Clause 15 item 6). *(Scenario 6.)*
 - Normalization is itself a **potential** (6.4) applied by an external executor and recorded as a linked
   foton; the normalized output is referenced by hash. A normalizer used to qualify other tools MUST
   itself be qualified at L0 (byte-exact re-run) before its outputs are trusted. This is a **consumer
@@ -719,8 +732,11 @@ an optional normalizer - so it belongs in the protocol.
 
 ```
 Spectrum := { spectrum: string, of?: string, normalizer?: PotentialId,
-              members: [ { name, output: sha256, model?: Ref, data?: Ref } ] }
+              members: [ { name, output: sha256, model?: string, data?: string } ] }
 ```
+
+`model` and `data` are optional provenance of a member, each a content hash or a URI written as a
+string; `spectrum check` does not read them.
 
 - A candidate **fulfils** a spectrum iff it reproduces **every** member of the reference set (raw-equal,
   or equal after following the declared normalizer). **Partial fulfilment is non-fulfilment**: a
@@ -761,8 +777,9 @@ A registry is a self-hosted scope of records. There is no central registry.
   own content and signature, and MUST distinguish "a referenced object cannot be resolved" (an
   incomplete chain) from "this record is invalid" (a failed hash or signature). A dead link elsewhere
   MUST NOT invalidate an otherwise-sound record.
-- **Retraction/supersession** is an explicit claim (`predicate = supersedes`/`retracted`, subject = the
-  superseded record), never deletion.
+- **Retraction/supersession** is an explicit, later claim, never deletion: a claim names the claim it
+  replaces in its reserved `replaces` field (§7.5, `nk:replaces`). What is in force is the reader's
+  verdict, not the kernel's.
 - **Monotonicity (the substrate invariant).** A record's **validity is intrinsic** - determined by its
   own hash and signature alone, checkable locally and independent of any source list. Its
   **resolvability** (whether referenced parents/subjects are found) is relative to the sources read.

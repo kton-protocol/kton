@@ -117,7 +117,7 @@ attestation, not a plankton foton) records its IQ/OQ. A result is trustworthy on
 environment carries a valid qualification from a trusted party - *"executed by a tool that passed
 a defined qualification."* This is the tool-qualification (TQ) anchor - distinct from the *result*
 verdict (one qualifies the tool, the other the output); both verdicts live in nekton, while the
-mechanical comparison behind them is a plankton `kind=compare` foton. See
+mechanical comparison behind them is computed by the reader from the fotons held (SPEC §9). See
 [reproduction-identity.md](reproduction-identity.md), [attestation.md](attestation.md), and
 [../nekton/spec/SPEC.md](../nekton/spec/SPEC.md).
 

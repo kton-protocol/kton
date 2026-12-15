@@ -289,6 +289,29 @@ func TestGoldenVectors(t *testing.T) {
 	}
 }
 
+// TestGoldenPathlessInput freezes SPEC §6.3's fallback: an input without a path is keyed in the
+// action key by its hash, so it still enters the computation's identity. A second implementation
+// MUST reproduce this key from testdata/foton-pathless.statement.json.
+func TestGoldenPathlessInput(t *testing.T) {
+	env := readEnv(t, "../testdata/foton-pathless.dsse.json")
+	st, _ := env.Statement()
+	f, err := st.ToFoton()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Inputs[0].Path != "" {
+		t.Fatalf("the vector's first input must have no path, has %q", f.Inputs[0].Path)
+	}
+	ak, err := f.ActionKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "sha256:d66af17754563abdf49f1fd87c0c3f8f142b1837cf80cae67abb0ae9ef9ff731"
+	if ak != want {
+		t.Fatalf("pathless action key drift:\n got %s\nwant %s", ak, want)
+	}
+}
+
 // TestCarriedFieldsNotCovered - spec §6.1/§6.3: a FileRef's carried fields (id/uri/mediaType) MUST
 // NOT change the foton id, but its covered fields (hash, relative path) MUST.
 func TestCarriedFieldsNotCovered(t *testing.T) {

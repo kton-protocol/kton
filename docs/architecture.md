@@ -73,7 +73,7 @@ cleaned/reviewed output and the original **coexist as parallel offers** by const
 registry is physically incapable of declaring "this version supersedes that one". *"We do not
 judge"* is therefore not a policy the kernel must enforce - it is a property of the data model.
 Deciding which of several parallel versions is *right* (read the code, see which work was built on
-which, run a compare foton, render a dashboard) is a **consumer/cockpit** act, never the
+which, compare the results, render a dashboard) is a **consumer/cockpit** act, never the
 substrate's.
 
 ## The indexes (this is what must scale)

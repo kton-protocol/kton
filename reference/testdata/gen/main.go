@@ -83,8 +83,21 @@ func main() {
 	}
 	id, _ := f.FotonID()
 	ak, _ := f.ActionKey()
+	// An input without a path (SPEC §6.3): keyed in the action key by its hash.
+	pp := regen(d+"foton-pathless.statement.json", d+"foton-pathless.dsse.json", d+"author.pub", author)
+	var pst core.Statement
+	if err := json.Unmarshal(pp, &pst); err != nil {
+		panic(err)
+	}
+	pf, err := pst.ToFoton()
+	if err != nil {
+		panic(err)
+	}
+	pak, _ := pf.ActionKey()
+
 	fmt.Printf("FOTON_ID       %s\n", id)
 	fmt.Printf("ACTION_KEY     %s\n", ak)
+	fmt.Printf("PATHLESS_ACTION_KEY %s\n", pak)
 	fmt.Printf("AUTHOR_KEYID   %s\n", keyid(author.Public().(ed25519.PublicKey)))
 	fmt.Printf("CONFIRMER_KEYID %s\n", keyid(confirmer.Public().(ed25519.PublicKey)))
 }
