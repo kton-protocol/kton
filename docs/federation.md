@@ -111,9 +111,11 @@ Mirror scope is your choice: a single ray, a scope, or a whole public registry.
 ## Keeping a store in git
 
 A store can live in a git repository. Where several people or processes write in parallel, the rule
-that keeps it sound is **one writer per store, and nekton never merged**:
+that keeps it sound is **each store is written from one branch, by one writer at a time, and nekton is
+never merged**:
 
-- **Each writer writes its own store, on its own branch.** A root belongs to a store, and nekton's
+- **Each writer writes its own store, on its own branch; a common scope is the exception below.** A
+  root belongs to a store, and nekton's
   `objects/.root` records the entry that store's own chain continues from: local state, which only one
   writer may move. No store is written from two branches.
 - **Others' stores are read in place, never merged.** A reader checks out (or fetches) the other
@@ -143,8 +145,8 @@ that keeps it sound is **one writer per store, and nekton never merged**:
   signatures to one foton conflict on it. And `material.jsonl` is one shared,
   appended file; line order in it means nothing, so git's union driver (`material.jsonl merge=union`
   in `.gitattributes`) merges it.
-- **A held reader whose files changed under it.** When a fetch or checkout rewrote a file instead of
-  appending to it, `Refresh` returns `ErrNeedsReopen`: open the store again.
+- **A held reader whose files changed under it.** When a fetch, checkout or reset rewrote a file
+  instead of appending to it (a discarded claim makes a file shorter), `Refresh` returns `ErrNeedsReopen`: open the store again.
 
 ## Trust across the federation
 
