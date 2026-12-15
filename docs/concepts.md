@@ -163,8 +163,7 @@ Registry := {
   viewer without it sees the aggregated data as plain files. When access is later granted,
   the private foton's output hash **==** the public foton's input hash, so the graphs
   **splice automatically and verifiably** - no manual stitching.
-- This is the standalone, *federated* equivalent of a modeling workbench's **DMG (Data Manipulation
-  Graph)** - extracted, so it belongs to no single application or host. See
+- This is a standalone, *federated* lineage graph: it belongs to no single application or host. See
   [federation.md](federation.md) and [attestation.md](attestation.md).
 - A "tree" or any other view is just a projection over this graph, owned by a cockpit.
 

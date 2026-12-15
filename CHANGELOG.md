@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **docs/charter.md rewritten: kton was written from scratch** (MH 15.12., via comms). The charter
+  said kton was a clean-room implementation derived from another product's requirements; it was not.
+  It now states the mission, the independence and the three layers, and that tools adapt to kton.
+  The same framing is removed from README, VISION, docs/concepts.md, docs/decisions.md,
+  docs/prior-art.md (its "inside the workbench" section) and docs/requirements.md (the
+  inherited/new markers and their table). Docs only.
+
 ## 0.5.7 — released 2026-12-15
 
 ### Upgrading from 0.5.6

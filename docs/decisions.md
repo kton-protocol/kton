@@ -56,7 +56,7 @@ it.** It never runs, sandboxes, re-runs, fetches, normalizes, compares, or reaso
   `plankton record` ingests it. Acceptance of the verdict is a nekton claim.
 
 **Rationale.** The opaque protocol plus records-only is the wall that stops the substrate from
-growing back into the workbench it was extracted from. A substrate that can run things acquires
+growing into a workbench. A substrate that can run things acquires
 opinions about how things are run, and then it is no longer a substrate.
 
 ## 4. nekton is minimal, ontology-agnostic, and federated
