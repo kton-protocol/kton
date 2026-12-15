@@ -108,6 +108,42 @@ and append-only, mirroring is just **sync (above) with persistence**:
 
 Mirror scope is your choice: a single ray, a scope, or a whole public registry.
 
+## Keeping a store in git
+
+A store can live in a git repository and travel by push, pull and merge. Commit the records, and keep
+each checkout's bookkeeping local.
+
+| Commit | Keep local (`.gitignore`) |
+|---|---|
+| `objects/` - the record files, `*.nekton.jsonl`, `*.material.jsonl`, `material.jsonl`, `.format`, nekton's `.root` | `.seq`, `peers.json`, `*.lock` |
+
+- **`.seq` is local numbering** (SPEC §12): the positions a follower's cursor is compared against.
+  Two stores that hold the same records in a different order number them differently. A checkout
+  without `.seq` opens normally: the first writing open numbers what it holds under a new epoch, and a
+  follower that sees the epoch change syncs again from 0.
+- **The append-only files merge with git's union driver.** Line order in a file means nothing to the
+  kernel: a claim's place is its `prev`, and a line whose `prev` comes later is held until it
+  resolves. A line on both sides is one claim, with its signatures unioned:
+
+  ```
+  # .gitattributes
+  *.nekton.jsonl   merge=union
+  *.material.jsonl merge=union
+  material.jsonl   merge=union
+  ```
+
+- **One store per writer.** A root belongs to a store, and nekton's `objects/.root` records the entry
+  that store's own chain continues from: local state, which committing makes shared. Two checkouts
+  writing one store conflict on it, and whoever merges last sets every writer's head. Resolving with
+  your own side keeps your head only in your checkout. The next pull of another writer's merge brings
+  their head: your earlier entries then count as off-chain in your own store, and your next one
+  continues their chain. So for several writers, keep one store per writer and read them together as
+  a union (`OpenUnion`). Then nothing conflicts, and only a scope the writers share can fork: if two
+  writers continue it from the same head, it has two heads, both valid, and the fork is reported,
+  never rejected (§7.4).
+- **A held reader after a merge.** A merge that rewrote a file instead of appending to it makes
+  `Refresh` return `ErrNeedsReopen`: open the store again.
+
 ## Trust across the federation
 
 Seeing a foreign ray ≠ trusting it. Trust is carried by **attestations** (`authored` /
