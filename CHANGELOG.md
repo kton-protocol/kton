@@ -14,8 +14,9 @@
 - **SPEC follows practice** (MH 15.12., architecture cleanup). No validity changes: every record
   valid before is valid after, and the kernel checks nothing new.
   - §9: a reproduction is stated as a nekton claim (`nk:reproduces`) about the reproduced foton,
-    carrying `reproducedBy`, `level` and, for L1, `normalizer`. The comparison is computed by the reader; there is no `compare` foton. The MUST
-    that a reproduction claim carries its level stays, as a reader rule.
+    carrying `reproducedBy`, `level` and, for L1, `normalizer`. The comparison is computed by the
+    reader; there is no `compare` foton. The MUST that a reproduction claim carries its level stays,
+    as a reader rule.
   - `nk:reproduces` and `nk:qualifies-as` are convention names (vocabulary.md §2), exported as
     `vocab.ConventionTerms()` (`vocab.Reproduces`, `vocab.QualifiesAs`) beside `ScopeTerms`, not in
     `Terms()`.
