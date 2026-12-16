@@ -89,7 +89,8 @@ provider, and MUST NOT execute the protocols, normalizers, or tools that records
 - **content hash** - the SHA-256 of a byte string, written `"sha256:" + hex` (lowercase).
 - **canonical JSON** - the byte-exact JSON form defined in Clause 5.
 - **FileRef** - a reference to a file by content hash (Clause 6.1).
-- **foton** - a transformation edge: input tree → protocol → output tree (Clause 6.2).
+- **foton** - the run, recorded: input tree → protocol → output tree, and optionally where it ran
+  (Clauses 6.2, 6.5). An edge in the graph.
 - **action key** - the identity of a *computation* (inputs + protocol), independent of outputs (6.3).
 - **potential** - a foton with unbound slots; a template/normalizer definition (Clause 6.4).
 - **conditional foton** - a foton whose step read state the record cannot pin (a database, the
@@ -97,7 +98,8 @@ provider, and MUST NOT execute the protocols, normalizers, or tools that records
   its conditions hold (Clause 6.2).
 - **claim** - a signed subject–predicate–object attestation (Clause 7.2).
 - **scope / seed** - the structural chain grammar for accountable claim ordering (Clause 7.4).
-- **spectrum** - the object that defines a tool or environment by a reference foton set (Clause 10).
+- **spectrum** - a set of rays (e.g. package and integration tests) that defines a tool or environment
+  (Clause 10).
 - **reproduction level** - L0 byte-identical / L1 canonical-identical / L2 within-tolerance (Clause 9).
 - **kernel** - an implementation of the record layer itself: canonicalization, identity, storage,
   indexing, resolution and verification. Requirements addressed to "a conforming kernel" bind that
@@ -733,8 +735,10 @@ reference `plankton reproduces`); it is not recorded as a foton of its own.
 
 ## 10 Tool and environment qualification - Spectrum
 
-A **spectrum** defines a tool (or an execution environment) structurally - by a reference foton set plus
-an optional normalizer - so it belongs in the protocol.
+A **spectrum** defines a tool (or an execution environment) structurally - by a set of rays (e.g. its
+package and integration tests) plus an optional normalizer - so it belongs in the protocol. Each member
+names the output its ray must reproduce. Which rays go into a spectrum (e.g. chosen by risk) is
+practice, not protocol.
 
 ```
 Spectrum := { spectrum: string, of?: string, normalizer?: PotentialId,

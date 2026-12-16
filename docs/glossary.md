@@ -35,9 +35,9 @@ id-only = current target of an identity; both = pinned + verifiable. A FileRef w
 hash** (a path only) is an **unbound slot** - a [[hole]] (input) or [[virtual output]] of a
 [[potential]], bound when the potential is realized.
 
-**Foton** - a transformation: `inputs (FileRefs) -> protocol -> outputs (FileRefs)`.
-An edge in the registry. The shareable, verifiable unit. (the FOTON idea: "File Only
-Transfer Over Net Steps.")
+**Foton** - the run, recorded: `inputs (FileRefs) -> protocol -> outputs (FileRefs)`, and
+optionally where it ran (its environment, SPEC §6.5). An edge in the registry. The shareable,
+verifiable unit. (the FOTON idea: "File Only Transfer Over Net Steps.")
 
 **Protocol** - an **opaque, content-addressed** descriptor with a `kind`. plankton
 records it but does not run it.
@@ -58,6 +58,10 @@ to a concrete input at realization. A potential may have one or more.
 **Virtual output** - a *declared* output slot of a potential (a [[FileRef]] with a path, no
 hash). On realization the producer keeps **only** the declared virtual outputs - they are the
 [[mask]] (stated positively: what the computation produces). A potential may have one or more.
+
+**asif** *(outside the kernel)* - a command-line adapter for a [[ray]], with a mapping
+configuration: it maps files (from a parser, command-line arguments or the folder) to the
+[[hole]]s of a potential ray. It is not a [[potential]]; the kernel neither knows nor needs it.
 
 **Realize / Realization** - an [[executor]] turns a [[potential]] into a concrete [[foton]]:
 bind the holes to input hashes, produce the virtual outputs, keep only those. Only executors
@@ -106,6 +110,10 @@ See `../nekton/spec/SPEC.md` and [[attestation]].
 reader from the fotons held; the signed *acceptance* of its verdict is this nekton claim, SPEC §9.)
 Confirmation is **ray-level, not per-foton**, because normalized identity lives at ray
 endpoints. See [[reproduction-identity]].
+
+**Spectrum** - a set of [[ray]]s (e.g. package and integration tests) that defines a tool
+or an execution environment: a candidate qualifies only if it reproduces every member. Which rays
+go into a spectrum (e.g. chosen by risk) is practice, not protocol. SPEC §10.
 
 **Determinism (as convention)** - same inputs + same protocol → same outputs. Designed
 for and documented, not enforced by the substrate.
