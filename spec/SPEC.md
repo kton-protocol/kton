@@ -98,6 +98,7 @@ provider, and MUST NOT execute the protocols, normalizers, or tools that records
   its conditions hold (Clause 6.2).
 - **claim** - a signed subject–predicate–object attestation (Clause 7.2).
 - **scope / seed** - the structural chain grammar for accountable claim ordering (Clause 7.4).
+- **ray** - a connected subgraph (a path or DAG) of fotons (Clause 6.2).
 - **spectrum** - a set of rays (e.g. package and integration tests) that defines a tool or environment
   (Clause 10).
 - **reproduction level** - L0 byte-identical / L1 canonical-identical / L2 within-tolerance (Clause 9).
