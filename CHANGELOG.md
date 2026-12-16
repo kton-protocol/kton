@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **docs/federation.md names the SPEC §12 queries and what mirror takes** (storytelling, for a
+  kton.dev federation page). The API list used old names (`has-producer`, `get-ray`, `attestations`);
+  it now lists `producer`, `uses`, `sync`, `blob`, `claims`, `claim` and the CLI equivalents
+  (`--source` on plankton's queries; nekton reads one store, so mirror first). Mirroring takes a
+  whole store, not a ray or scope of one. Docs only.
+
 - **Glossary and SPEC use MH's definitions of foton, spectrum and asif** (MH 16.12.). A foton is
   the run, recorded (inputs, outputs, and optionally where it ran). A spectrum is a set of rays,
   e.g. package and integration tests (SPEC §10 said "a reference foton set"); which rays, e.g. by

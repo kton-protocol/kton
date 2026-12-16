@@ -82,13 +82,21 @@ Because fotons/files/attestations are **immutable and content-addressed**:
 
 ## What a registry must expose (federation API, small)
 
-- `has-producer(hash)` / `get-foton-by-output(hash)` - the lineage join.
-- `uses(hash)` - discovery / alternative scenarios across the federation.
-- `get-ray(ref)` - fetch a subgraph (a WebRay).
-- `attestations(subject)` - who authored / confirmed. *(This is the **nekton** registry's endpoint,
-  keyed by the plankton subject hash; see [../nekton/spec/SPEC.md](../nekton/spec/SPEC.md).)*
-- `sync(since)` - set reconciliation.
-- all under **access control**; public endpoints expose only the public scope.
+The queries are normative in SPEC §12; how they are served is not:
+
+- `producer(hash)` - the foton(s) whose output is `hash`: the lineage join.
+- `uses(hash)` - the foton(s) whose input is `hash`: discovery / alternative scenarios.
+- `sync(since)` - the records added after a cursor, in append order: set reconciliation.
+- `blob(hash)` *(optional)* - the pinned bytes for `hash`, if held.
+- `claims(subject|object|signer|predicate)` and `claim(id)` - who authored / confirmed. *(The
+  **nekton** side, keyed by the plankton subject hash; see [../nekton/spec/SPEC.md](../nekton/spec/SPEC.md).)*
+
+A subgraph (a ray) is not a query of its own: it is what `producer` and `uses` walk. Access control
+belongs to whoever deploys: a public endpoint exposes only what was published into it.
+
+With the reference CLIs the same questions are local: `plankton lineage|producer|uses --source D`
+(repeatable, or `--sources-file F`) reads several stores at once; `nekton about` and `nekton by`
+read one store, so claims from several stores are joined by mirroring them into one first.
 
 ## Mirroring - pull, persist, re-serve
 
@@ -106,7 +114,9 @@ and append-only, mirroring is just **sync (above) with persistence**:
 - **Mirroring ≠ confirming.** Copied attestations keep their **original signer**; you
   vouch for nothing unless you add your *own* attestation.
 
-Mirror scope is your choice: a single ray, a scope, or a whole public registry.
+`plankton mirror <dir>` and `nekton mirror <dir>` (or `kton mirror plankton|nekton <dir>`) take a
+whole store, on the local filesystem. What a mirror holds is therefore what the peer put into the store
+it offers - a single ray, a scope, or a whole public registry.
 
 ## Keeping a store in git
 
