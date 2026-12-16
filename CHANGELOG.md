@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **docs/trust.md: seals are made visible by a published parent, not by a transparency log**
+  (MH 16.12.). §3 presented anchoring the sealed head in Rekor as the freshness mechanism. Now: the
+  kernels use no transparency log; a seal is a claim in the parent scope, and a published parent
+  makes the seals of its child scopes public, so others see which head was sealed. `kton anchor`
+  stays mentioned as an optional independent timestamp for any signed record. §1, §4 and the
+  boundaries follow ("latest sealed head"). Docs only.
+
 - **docs/federation.md names the SPEC §12 queries and what mirror takes** (storytelling, for a
   kton.dev federation page). The API list used old names (`has-producer`, `get-ray`, `attestations`);
   it now lists `producer`, `uses`, `sync`, `blob`, `claims`, `claim` and the CLI equivalents
