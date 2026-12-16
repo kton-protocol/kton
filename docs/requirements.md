@@ -163,7 +163,8 @@ Three use cases, one mechanism:
 > **Realised by NEKTON, not the plankton kernel.** All of F12 is the **nekton** layer - signed
 > claims about plankton results, keyed by subject hash, rendered as nanopublications and federated
 > independently. plankton records only fotons; the "stores and verifies attestations" role below is
-> nekton's. Dependency: nekton → plankton, never the reverse. Spec:
+> nekton's. Code dependency: nekton → plankton, never the reverse; records may point both ways by
+> hash (a foton may take claims as input). Spec:
 > [../nekton/spec/SPEC.md](../nekton/spec/SPEC.md); rationale: [attestation.md](attestation.md).
 
 - **F12.1** **Authored** attestations: who *brought a ray in* (submission provenance,

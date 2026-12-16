@@ -1012,8 +1012,9 @@ publication round-trip) are maintained as the conformance scenario suite.
   region - claims are versioned by their `claim/v0` predicateType.
 - This specification is **0.1 (draft)**: shapes MAY change before 1.0. The stable invariants are:
   records are content-addressed and DSSE-signed; identity excludes carried (non-covered) fields;
-  plankton records results and nekton records attestations; nekton references plankton by hash only
-  (never the reverse); the kernel documents and never executes; and trust is a consumer policy over
+  plankton records results and nekton records attestations; the plankton kernel depends on nothing
+  of nekton, while records reference each other by hash - a claim names the result it is about, and a
+  foton may take any file, a claim or a nekton file included, as an input; the kernel documents and never executes; and trust is a consumer policy over
   keys, not a property of the kernel.
 
 ## Annex A *(informative)* - reuse of established standards

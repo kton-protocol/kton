@@ -33,8 +33,11 @@ layer.
 
 ## 2. Dependency direction and shared primitives
 
-**[settled]** `nekton → plankton`, never the reverse. A nekton claim's subject is a plankton hash;
-plankton knows nothing of nekton. Both share the same primitives: content addressing (SHA-256),
+**[settled]** In code, `nekton → plankton`, never the reverse: plankton knows nothing of nekton, and
+`scripts/check-import-direction.sh` fails the build if that changes. A nekton claim's subject is a
+plankton hash. **The records are not one-way** (re-worded 16.12.2026): a foton's inputs are files by
+hash, any file, so a claim or a nekton file can be one - a query or verdict over a review is a foton
+that takes claims as input. plankton reads such an input as bytes and does not interpret it. Both share the same primitives: content addressing (SHA-256),
 DSSE signatures, federation by hash. One system, two layers.
 
 The same pattern holds one level up: a cockpit depends on the kernels, and nothing depends on the
