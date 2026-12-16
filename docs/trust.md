@@ -110,7 +110,10 @@ shorter chain verifies just as cleanly (a rewind). Two mechanisms close this:
   parent is published - a public review parent, say - the seals of its child scopes are public with it,
   and so is which scope each one closes: anyone can see which head was sealed, so a stale head is
   detectable, and two seals for one scope are visible side by side (equivocation becomes detectable).
-  A seal is as sure as the parent that carries it and the key that signed it.
+  A seal is as sure as the parent that carries it and the key that signed it. The question moves one
+  level up: the parent's own latest head is what its publication (and its mirrors) show, so a reader
+  handed a forked copy of the parent may miss a later seal; the consumer freshness check (section 4)
+  includes reading the parent where it is published.
 
 The kernels use **no transparency log**. `kton anchor` (the cockpit) can give any signed record - a
 foton or a claim - an independent timestamp in Rekor; that is optional and not the seal or freshness
