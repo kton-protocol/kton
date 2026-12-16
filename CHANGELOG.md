@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Glossary and SPEC use MH's definitions of foton, spectrum and asif** (MH 16.12.). A foton is
+  the run, recorded (inputs, outputs, and optionally where it ran). A spectrum is a set of rays,
+  e.g. package and integration tests (SPEC §10 said "a reference foton set"); which rays, e.g. by
+  risk, is practice, not protocol. The glossary gains **asif**, marked outside the kernel: the
+  command-line adapter that maps files to the holes of a potential ray. Wording only: the Spectrum
+  shape and `spectrum check` are unchanged.
+
 - **SPEC §14 and the nanopublication profile say what is built** (comms 481065a2, for a kton.dev
   page). `nekton nanopublish` already RSA-signs and mints a Trusty URI; SPEC §14 called both external
   steps. The profile doc said a Trusty URI equals the claim id and a scope's id; they are different
