@@ -1013,7 +1013,8 @@ publication round-trip) are maintained as the conformance scenario suite.
 - **The specification's version is the kton release it belongs to.** The text at the tag `vX.Y.Z` is
   version X.Y.Z; on `main` between releases it carries the next version, marked *in development*. Every
   release moves the version, also one that changes no clause; the `CHANGELOG` says which clauses
-  changed. The reference stamps the same version as `specVersion`.
+  changed. The reference stamps its own version as `specVersion` - the release version at a tag,
+  `X.Y.Z-dev` from a build of `main`.
 - This specification is a **Draft Specification** (Community Specification Governance §4.2): shapes MAY
   change before 1.0. The stable invariants are:
   records are content-addressed and DSSE-signed; identity excludes carried (non-covered) fields;

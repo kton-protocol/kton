@@ -180,7 +180,7 @@ runtime, no service. `plankton` and `nekton` are the kernels; `kton` is the cock
 that ever reaches the network (`kton fetch`, Rekor anchoring).
 
 **Versions.** The binaries are at **0.5.7**. From 0.5.8 the specification carries the same version
-as the release it belongs to (status **Draft**), and a `foton/v0` record stamps it as `specVersion`;
+as the release it belongs to (status **Draft**), and a `foton/v0` record stamps the binary's version as `specVersion`;
 records authored before 0.5.8 stamp `"0.1"`. `specVersion` is carried, not covered, so no id moves.
 A store of a newer layout than a binary knows is refused with the format named, and 0.4 no longer
 reads the per-claim layout of 0.2 (it names the file and refuses). Upgrade every binary that touches a

@@ -10,8 +10,8 @@
   Maintainer and Editor and records the approval. A test keeps the SPEC header and `core.Version`
   in step.
 
-  **Upgrading.** `foton/v0` records now stamp `specVersion` with the release version (`"0.5.8"`)
-  instead of `"0.1"`. The field is carried, not covered: no foton id or action key moves. `foton/v1`
+  **Upgrading.** `foton/v0` records now stamp `specVersion` with the binary's version (`"0.5.8"` from
+  the release, `"0.5.8-dev"` from a build of `main`) instead of `"0.1"`. The field is carried, not covered: no foton id or action key moves. `foton/v1`
   never carries it.
 
 - **docs/federation.md names the SPEC §12 queries and what mirror takes** (storytelling, for a
