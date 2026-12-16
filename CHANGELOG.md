@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **The specification is a Draft and carries the release version** (MH 16.12.). `spec/SPEC.md` was
+  "Version 0.1, Status 0.1 (draft)" and `spec/README.md` called it Pre-draft while the protocol was
+  released up to 0.5.7. Now its version is the kton release it belongs to (0.5.8 in development on
+  `main`; the text at tag `vX.Y.Z` is X.Y.Z), every release moves it, and its status is **Draft
+  Specification** under Community Specification Governance §4.2. `Governance.md` names the
+  Maintainer and Editor and records the approval. A test keeps the SPEC header and `core.Version`
+  in step.
+
+  **Upgrading.** `foton/v0` records now stamp `specVersion` with the binary's version (`"0.5.8"` from
+  the release, `"0.5.8-dev"` from a build of `main`) instead of `"0.1"`. The field is carried, not covered: no foton id or action key moves. `foton/v1`
+  never carries it.
+
 - **docs/federation.md names the SPEC §12 queries and what mirror takes** (storytelling, for a
   kton.dev federation page). The API list used old names (`has-producer`, `get-ray`, `attestations`);
   it now lists `producer`, `uses`, `sync`, `blob`, `claims`, `claim` and the CLI equivalents

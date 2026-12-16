@@ -1,7 +1,7 @@
 # kton - a content-addressed provenance protocol
 
-### Version 0.1
-### Status: 0.1 (draft)
+### Version 0.5.8 (in development)
+### Status: Draft
 
 © 2026 Michael Hackl
 
@@ -1005,12 +1005,18 @@ publication round-trip) are maintained as the conformance scenario suite.
 - `foton/v1` (6.6.1) is the canonical form of the same record type, not a new meaning: it differs from
   `foton/v0` only in what a producer may vary on the wire, and therefore in its id. Both are admitted.
 - A `foton/v0` predicate MAY additionally carry **`specVersion`** - the exact spec revision it was authored
-  under (e.g. `"0.1"`) - as a **CARRIED, non-covered** field: it is signed and attested but excluded
+  under (e.g. `"0.5.8"`; records authored before 0.5.8 carry `"0.1"`) - as a **CARRIED, non-covered** field: it is signed and attested but excluded
   from the foton id and action key (which project only inputs/outputs/protocol), so stamping it changes
   no identity. This gives per-record traceability to the exact revision while the spec is pre-1.0.
   A **claim** carries no equivalent: a claim id is the hash of its whole statement, so it has no carried
   region - claims are versioned by their `claim/v0` predicateType.
-- This specification is **0.1 (draft)**: shapes MAY change before 1.0. The stable invariants are:
+- **The specification's version is the kton release it belongs to.** The text at the tag `vX.Y.Z` is
+  version X.Y.Z; on `main` between releases it carries the next version, marked *in development*. Every
+  release moves the version, also one that changes no clause; the `CHANGELOG` says which clauses
+  changed. The reference stamps its own version as `specVersion` - the release version at a tag,
+  `X.Y.Z-dev` from a build of `main`.
+- This specification is a **Draft Specification** (Community Specification Governance §4.2): shapes MAY
+  change before 1.0. The stable invariants are:
   records are content-addressed and DSSE-signed; identity excludes carried (non-covered) fields;
   plankton records results and nekton records attestations; nekton references plankton by hash only
   (never the reverse); the kernel documents and never executes; and trust is a consumer policy over

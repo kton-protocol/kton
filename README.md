@@ -149,7 +149,7 @@ byte-pinning. There is **no HTTP server and no HTTP client**: `serve` went in #8
 federation client in #101, because a protocol repository is about bytes rather than about which
 other protocol carries them somewhere. §12 fixes the queries and the wire form and leaves the
 transport unspecified. The sibling **nekton** layer has its own Go reference ([`nekton/`](nekton/)),
-reusing plankton's shared `core`. The spec ([`spec/`](spec/)) is **0.1 (draft)**. Cockpit spikes
+reusing plankton's shared `core`. The spec ([`spec/`](spec/)) is a **Draft**, versioned with the releases. Cockpit spikes
 - a VS Code Navigator, R/Python executors, and tool-qualification demos - live in a separate
 research companion (not yet public).
 
@@ -179,9 +179,9 @@ The archive holds the three binaries and the licence - nothing to configure: no 
 runtime, no service. `plankton` and `nekton` are the kernels; `kton` is the cockpit and the only one
 that ever reaches the network (`kton fetch`, Rekor anchoring).
 
-**Versions.** The binaries are at **0.5.7**; the specification they implement is **0.1 (draft)**. Those
-are two axes on purpose - the releases since 0.2 changed the reference implementation and the nekton
-store layout, not the protocol - so a record authored by a 0.4 binary still stamps `specVersion: "0.1"`.
+**Versions.** The binaries are at **0.5.7**. From 0.5.8 the specification carries the same version
+as the release it belongs to (status **Draft**), and a `foton/v0` record stamps the binary's version as `specVersion`;
+records authored before 0.5.8 stamp `"0.1"`. `specVersion` is carried, not covered, so no id moves.
 A store of a newer layout than a binary knows is refused with the format named, and 0.4 no longer
 reads the per-claim layout of 0.2 (it names the file and refuses). Upgrade every binary that touches a
 shared registry at the same time, and read the "Upgrading" notes in [`CHANGELOG.md`](CHANGELOG.md)

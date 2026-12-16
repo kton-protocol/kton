@@ -6,10 +6,16 @@ accompanying Governance.md file". Until it existed, there was no defined route b
 this repository could ever become Approved - the specification could be drafted forever and never
 ratified.*
 
-> **kton governance - current scale (v0.1).** The project is bootstrapping: a small maintainer group stewards the specification, operating the consensus-based due-process rules below at current size. The structure is intended to grow (a steering committee as members join) and to migrate to a Joint Development Foundation project, and ultimately toward ISO/IEC JTC 1, without re-founding. No single participant or company controls the specification.
+> **kton governance - current scale.** The project is bootstrapping: a small maintainer group stewards the specification, operating the consensus-based due-process rules below at current size. The structure is intended to grow (a steering committee as members join) and to migrate to a Joint Development Foundation project, and ultimately toward ISO/IEC JTC 1, without re-founding. While bootstrapping, one person is both Maintainer and Editor (below); the aim is that no single participant or company controls the specification, and the roles are to be shared as participants join.
 
 
 This document provides the governance policy for specifications and other documents developed using the Community Specification process in a repository (each a “Working Group”).  Each Working Group and must adhere to the requirements in this document.
+
+> **Designations (kton).** Maintainer: Michael Hackl. Editor: Michael Hackl. As participants join,
+> further Maintainers and Editors are selected by Working Group Approval (§1.1, §1.2).
+>
+> **Status record.** `spec/SPEC.md` is a Draft Specification (§4.2), approved by the Maintainer on the
+> pull request that set this record.
 
 ## 1.	Roles.
 

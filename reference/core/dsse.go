@@ -117,7 +117,10 @@ func IsFotonPredicate(pt string) bool { return pt == PredicateFoton || pt == Pre
 // marker; this is the finer revision, for provenance/audit while the spec is pre-1.0. (Claims carry
 // no equivalent: a claim id is the hash of its whole statement, so it has no carried region - claims
 // are versioned by their `claim/v0` predicateType.)
-const SpecVersion = "0.1"
+//
+// It follows the release (SPEC §16): the specification's version is the kton release it belongs to,
+// so SpecVersion is Version. Records authored before 0.5.8 carry "0.1".
+const SpecVersion = Version
 
 // Version is the reference implementation's version, printed by `plankton`, `nekton` and `kton
 // version`: one constant, so the three binaries of one build cannot claim different releases. A build

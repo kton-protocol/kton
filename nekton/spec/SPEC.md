@@ -1,6 +1,6 @@
 # nekton kernel spec - 0.1 (draft, superseded)
 
-> **Superseded by the unified kton specification** at [`../../spec/SPEC.md`](../../spec/SPEC.md) (v0.1),
+> **Superseded by the unified kton specification** at [`../../spec/SPEC.md`](../../spec/SPEC.md),
 > which covers both layers under the Community Specification framework. This file is retained as
 > nekton-layer working notes; where the two disagree, the unified spec governs.
 
