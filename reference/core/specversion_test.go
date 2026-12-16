@@ -19,6 +19,7 @@ func TestSpecHeaderFollowsVersion(t *testing.T) {
 		want = "### Version " + v + " (in development)"
 	}
 	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSuffix(line, "\r") // a Windows checkout has CRLF line ends
 		if strings.HasPrefix(line, "### Version ") {
 			if line != want {
 				t.Fatalf("SPEC.md header %q, want %q (core.Version %s)", line, want, Version)
