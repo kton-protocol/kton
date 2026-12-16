@@ -33,8 +33,9 @@ plankton is one half of an inert two-layer substrate:
   sign-offs, provenance, votes), rendered as nanopublications.
 
 The dividing invariant: a machine can **verify** it (re-run / hash) → plankton; a person can
-only **vouch for** it (a signature) → nekton. Dependency is one-way: **nekton → plankton**,
-never the reverse. A reference cockpit, **kton**, conducts both and reimplements neither -
+only **vouch for** it (a signature) → nekton. In code the dependency is one-way: **nekton →
+plankton**, never the reverse; the records point both ways by hash (a claim names a result, and a
+foton may take claims as input). A reference cockpit, **kton**, conducts both and reimplements neither -
 delete kton and every operation still runs via the protocols directly. This repository is a single
 Go workspace with all three modules: plankton (the results layer) in [`reference/`](reference/),
 nekton in [`nekton/`](nekton/), and the kton cockpit in [`kton/`](kton/).

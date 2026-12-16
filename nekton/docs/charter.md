@@ -9,8 +9,9 @@ commitments**. They belong in their own layer.
 and any tool use to attest reviews, performed tool validations, risk decisions, votes,
 delegations, and equivalence - anything that is *true because someone accountable signed it*.
 
-nekton is a **sister layer** to plankton, not a part of it. The dependency points
-**nekton → plankton**, never the reverse.
+nekton is a **sister layer** to plankton, not a part of it. The code dependency
+points **nekton → plankton**, never the reverse; the records point both ways by hash (a claim names a
+result, and a foton may take claims as input).
 
 ## The dividing line (the invariant)
 

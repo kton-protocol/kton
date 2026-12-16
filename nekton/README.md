@@ -8,8 +8,8 @@ claim, or any URI). plankton records what is **reproducible**; nekton records wh
 > **Charter.** nekton was extracted from plankton because attestations made the lineage
 > substrate too big. plankton holds **reproducible statements** (machine-checkable by
 > re-execution / hash). nekton holds **attestable commitments** (human-vouched, checkable
-> only by *whose* signature carries them). Same primitives, different layer. The dependency
-> points **nekton → plankton**, never the reverse. See [`docs/charter.md`](docs/charter.md).
+> only by *whose* signature carries them). Same primitives, different layer. The code dependency
+> points **nekton → plankton**, never the reverse; the records point both ways by hash. See [`docs/charter.md`](docs/charter.md).
 
 **plankton drifts; nekton swims.** In the food chain, plankton is carried by the current -
 it is the passive record of what happened to data. nekton is *actively propelled*: the

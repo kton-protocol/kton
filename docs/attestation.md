@@ -3,7 +3,8 @@
 > **This is the nekton layer.** Attestations were extracted from plankton into a separate
 > protocol, **nekton** ([decisions](decisions.md) §1-§5). The dividing invariant: a machine can *verify* a
 > reproducible result (re-run / hash) → **plankton**; a person can only *vouch for* a statement
-> (a signature) → **nekton**. Dependency is one-way: **nekton → plankton**, never the reverse.
+> (a signature) → **nekton**. The code dependency is one-way: **nekton → plankton**, never the reverse;
+> the records point both ways by hash (a claim names a result, a foton may take claims as input).
 > plankton records only fotons; the claims below (authored, confirmed, identity-equivalent,
 > qualified, …) are **nekton claims** whose subject is a plankton hash. This doc is retained as
 > the rationale + concept map; the normative contract is [`nekton/spec/SPEC.md`](../nekton/spec/SPEC.md),

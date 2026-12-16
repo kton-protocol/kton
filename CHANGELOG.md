@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **"nekton → plankton, never the reverse" now says it holds for code only** (MH 16.12.). SPEC §16
+  listed "nekton references plankton by hash only (never the reverse)" as a stable invariant, but a
+  foton's inputs are any files by hash, so a claim or a nekton file can be one (a query or verdict
+  over a review). The invariant now reads: the plankton kernel depends on nothing of nekton, while
+  records reference each other by hash. The same correction in README, docs/decisions.md §2,
+  glossary, architecture, attestation and requirements. Wording only.
+
 - **docs/trust.md: seals are made visible by a published parent, not by a transparency log**
   (MH 16.12.). §3 presented anchoring the sealed head in Rekor as the freshness mechanism. Now: the
   kernels use no transparency log; a seal is a claim in the parent scope, and a published parent
