@@ -60,7 +60,7 @@ The corpus is the first instance of one rule:
 Three parameters define a gate's closure, and each is shoppable if it is not carried:
 
 - **corpus** - else run over a subset that omits the reject (this section);
-- **latest anchored head** (freshness, section 3) - else present an older, cleaner prefix;
+- **latest sealed head** (freshness, section 3) - else present an older, cleaner prefix;
 - **trust root** (identity: which authorities' vouchers you accept) - else run with an authority who
   vouches for the clique.
 
@@ -98,40 +98,48 @@ unattested. The residual boundary is narrower than before - a *sealed* enrolment
 many* principals are required and closes over their set - but the identity-is-not-key-count half is
 closed, and its trust-root parameter travels COVERED (above).
 
-## 3. Freshness: the latest *anchored* head, not merely a valid one
+## 3. Freshness: the latest *sealed* head, not merely a valid one
 
 A hash chain proves the **integrity** of a head, never that it is the **current** one - an earlier,
 shorter chain verifies just as cleanly (a rewind). Two mechanisms close this:
 
 - the review's **enrolment** defeats the naive rewind: an earlier head where an enrolled participant has
   not yet delivered reads as incomplete, not clean;
-- **anchoring** the sealed head in a transparency log (Rekor, via `kton anchor`; [example 08](
-  https://github.com/gitmick/kton-examples/tree/main/examples/08-sigstore-github)) defeats the harder
-  case: the scope id resolves to its latest anchored head, so a stale head is detectable and a forked
-  scope is either not of record or **visibly co-anchored** (equivocation becomes detectable).
+- **sealing in a published parent** defeats the harder case. A seal is a claim in the parent scope
+  naming the review's head (`sealed at` / `closed at`, [vocabulary](../spec/vocabulary.md)). When the
+  parent is published - a public review parent, say - the seals of its child scopes are public with it,
+  and so is which scope each one closes: anyone can see which head was sealed, so a stale head is
+  detectable, and two seals for one scope are visible side by side (equivocation becomes detectable).
+  A seal is as sure as the parent that carries it and the key that signed it.
 
-The verdict-foton takes the **anchored head and its anchor time** as an input, so the decision commits
-to "evaluated over the head current at T."
+The kernels use **no transparency log**. `kton anchor` (the cockpit) can give any signed record - a
+foton or a claim - an independent timestamp in Rekor; that is optional and not the seal or freshness
+mechanism.
+
+The verdict-foton takes the **sealed head**, as the parent records it, as an input, so the decision
+commits to "evaluated over the head the parent had sealed when it was decided."
 
 ## 4. Finality: finality-as-of-T; reopening is a forward amendment
 
 A verdict is valid **forever** as a statement about its inputs - "over head H, the gate returns
 COMPLETE" is a permanent fact, never invalidated. What is time-relative is its **standing**: it is the
-decision of record only until a newer anchored round supersedes it. New evidence never rewrites the
+decision of record only until a newer sealed round supersedes it. New evidence never rewrites the
 sealed head; it opens a new round whose verdict-foton takes the superseded verdict as one of its
 inputs - exactly a data-cutoff followed by an amendment. The link runs backward, from the new verdict
 to the old one, because a signed record cannot be changed to point forward.
 
-Whether a reopen is honest or a fault is **decidable from anchor timestamps**: evidence anchored *after*
-T means the decision was sound and is merely superseded (an amendment); evidence anchored *before* T
-that was omitted means the decision was defective (a rewind, or an illegitimate enrolment).
+Whether a reopen is honest or a fault is **decidable from the parent's order**: evidence sealed in the
+parent *after* the verdict's head means the decision was sound and is merely superseded (an
+amendment); evidence sealed *before* it that was omitted means the decision was defective (a rewind,
+or an illegitimate enrolment). The parent's chain gives the order; a time on it is its signers' clock
+(`when`), unless a record also carries an independent timestamp.
 
-> **Named boundary - the consumer freshness check.** The log guarantees a reopen is undeniable and
-> time-ordered: the new evidence exists, is anchored, and cannot be backdated or hidden. It does not
-> guarantee the consumer *notices*. So a decision is relied upon only after confirming it is the latest
-> anchored head for its scope as of reliance time - a consumer obligation. What the log provides is that
-> a missed reopen is **negligence, not ignorance**: "I didn't know" becomes the checkable "I didn't
-> look."
+> **Named boundary - the consumer freshness check.** A published parent makes a reopen undeniable and
+> ordered: the new seal is in the parent's chain and cannot be slipped in before the old one without
+> breaking it. It does not guarantee the consumer *notices*. So a decision is relied upon only after
+> confirming it is the latest sealed head in the parent as of reliance time - a consumer obligation.
+> What the published parent provides is that a missed reopen is **negligence, not ignorance**: "I didn't
+> know" becomes the checkable "I didn't look."
 
 ## 5. Verification is two operations, and a graded ladder
 
@@ -173,7 +181,7 @@ Everything above is guaranteed by hashes, signatures, and chains. Exactly three 
 is surfaced as an explicit obligation rather than hidden in a query:
 
 1. **enrolment authority** - who may open a review and name its participants (a signed authority claim);
-2. **the consumer freshness check** - confirming you hold the latest anchored head before relying;
+2. **the consumer freshness check** - confirming you hold the latest sealed head before relying;
 3. **byte retention** - that the located bytes still exist somewhere.
 
 That the substrate can state its own three assumptions this precisely - and no more than three - is the
