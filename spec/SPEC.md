@@ -714,7 +714,7 @@ Initial scheme tokens (the list is open; registration is out of scope for 0.1):
 "https://kton.dev/locator/v1"`, `predicate = { foton: <foton id> }` and one subject per located file,
 `{ name: path, digest, uri?: [ string ], id?: string }` with at least one of `uri` and `id` (§6.1),
 ordered by path. A reader MUST accept a locator only for a file the foton actually has at that path with
-that hash, only under a key it trusts, and only with an `id` of the §6.1 form; bytes fetched by either
+that hash, only under a key it trusts, and only with an `id` of the §6.1 form; bytes found under either
 are verified against `digest`. The kernel stores and federates it like any material and does not read
 it.
 
