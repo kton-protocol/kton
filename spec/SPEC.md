@@ -589,7 +589,8 @@ PAE = "DSSEv1 " + len(payloadType) + " " + payloadType + " " + len(payload) + " 
   two payloads that differ only in serialization have one id.
 - **A signature belongs to its payload bytes.** An envelope MAY gather several signatures, all over its
   one payload. Signatures are never merged across differing payload bytes, even when the payloads
-  share an id: such envelopes are kept side by side, and §12's union is a set union of envelopes.
+  share an id: a registry keeps the envelope it holds and attaches no signature over other bytes to it;
+  which variant it holds then depends on ingest order (a known limitation).
 - Signatures are computed over `PAE`. Default algorithm **Ed25519**; an implementation MAY support
   ECDSA/RSA.
 - `keyid` = first 16 hex chars of `sha256(public_key_raw)`.

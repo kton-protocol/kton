@@ -9,7 +9,8 @@
   `replaces` defined as a reserved member. §7.4: a seed's `by`/`when` are optional in the grammar, as
   the text already said. §8: the payload is the Statement's bytes, which a kernel emits canonical
   (only `foton/v1` must be); identities are over `canon(payload)`; signatures are never merged across
-  differing payload bytes (the rule §6.6.1 cited and nothing stated). §8.1 follows. §6.5: the reserved
+  differing payload bytes, and a registry keeps the variant it holds (the rule §6.6.1 cited and nothing
+  stated). §8.1 follows. §6.5: the reserved
   inline `EnvData` shape is gone (the concrete environment travels as `kton-env/v1` material or covered
   `envRef`). §12: a git merge is an example, not a "supported transport (§11)". Annex C: `/material` is
   an extension beyond §12's minimum. vocabulary.md: foton is "the run, recorded", as SPEC §3.
