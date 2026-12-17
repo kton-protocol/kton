@@ -40,20 +40,8 @@ for mod in reference nekton/reference; do
   done
 done
 
-# The cockpit MAY reach an address - that is what it is for - but each file that does is named here,
-# so growing the network surface is a deliberate act visible in a diff rather than a side effect.
-expected_net='cmd/kton/fetch.go sigstore/rekor.go'
-actual_net="$(cd "$ROOT/kton/reference" && grep -rln --include='*.go' -e '"net/http"' -e '"crypto/tls"' . \
-  | sed 's|^\./||' | grep -v '_test\.go$' | sort | tr '\n' ' ' | sed 's/ $//')"
-if [[ "$actual_net" == "$expected_net" ]]; then
-  echo "ok: kton reaches the network from exactly the files on record ($expected_net)"
-else
-  echo "FAIL: the cockpit's network surface changed" >&2
-  echo "  on record: $expected_net" >&2
-  echo "  actual:    $actual_net" >&2
-  echo "  If this is intended, update expected_net in $0 in the same commit." >&2
-  fail=1
-fi
+# The cockpit folder (kton/) opens no socket either since #103: the whole repository is checked by
+# scripts/check-no-network.sh (#104), which CI runs beside this guard.
 
 # "documents, never executes" - no kernel (or cockpit) may spawn a process. Executors are
 # separate programs; plankton/nekton/kton only hash, canonicalize, verify, compare, index, serve.

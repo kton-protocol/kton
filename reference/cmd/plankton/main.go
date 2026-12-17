@@ -106,8 +106,9 @@ usage:
   plankton man                                        print the embedded manual page (roff)
 
 transparency-log anchoring, locator dereferencing and byte pinning are NOT kernel
-operations - the kernel opens no ports and needs no network. They live in the cockpit:
-see 'kton anchor', 'kton fetch', 'kton pin', 'kton blob'. Federation over a NETWORK is in
+operations - the kernel opens no ports and needs no network. Byte pinning is 'plankton pin'
+and 'plankton blob' (no address, only a hash); anchoring and dereferencing are kton-cockpit's
+'cockpit anchor' and 'cockpit fetch'. Federation over a NETWORK is in
 neither: this repository ships no server and, since #101, no client - the transport is a
 cockpit's job. What it ships is the answer, on stdout: records --json --since N is the
 SPEC §12 sync document verbatim. Local overlay-by-hash (above) stays here: it is a data
@@ -1032,7 +1033,7 @@ func run(cmd string, args []string) error {
 		// Pinning is OPTIONAL and deliberately outside the registry: the kernel records fotons and
 		// stores no bytes (SPEC §6.1, §10). It is here rather than in the cockpit because it needs no
 		// address - a hash says WHAT, and these bytes are already on this machine. Fetching bytes
-		// that are NOT here is a different thing and stays a cockpit capability (`kton fetch`).
+		// that are NOT here is a different thing and stays a cockpit capability (kton-cockpit's `cockpit fetch`).
 		if len(args) != 1 {
 			return fmt.Errorf("usage: plankton pin <file>")
 		}

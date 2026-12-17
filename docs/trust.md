@@ -115,7 +115,7 @@ shorter chain verifies just as cleanly (a rewind). Two mechanisms close this:
   handed a forked copy of the parent may miss a later seal; the consumer freshness check (section 4)
   includes reading the parent where it is published.
 
-The kernels use **no transparency log**. `kton anchor` (the cockpit) can give any signed record - a
+The kernels use **no transparency log**. A cockpit (kton-cockpit's `cockpit anchor`) can give any signed record - a
 foton or a claim - an independent timestamp in Rekor; that is optional and not the seal or freshness
 mechanism.
 

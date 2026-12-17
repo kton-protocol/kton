@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **The protocol repository opens no socket** (#103, #104; MH 17.12.). `kton anchor` (Rekor submit)
+  and `kton fetch` (dereference a locator) need an address, and moved to kton-cockpit as `cockpit
+  anchor` and `cockpit fetch` (kton-cockpit PR, with their tests and the guards `fetch` had: timeout,
+  destination check on the URL and every redirect, size cap, `--trust-keys`, `file://` only with
+  `--allow-local`). What needs no address stays: `kton.dev/kton/sigstore` keeps the offline half -
+  `VerifyBinds`, `VerifySET`, `VerifyInclusion`, the verifier PEM - and gains `ProposedEntry` (the
+  request body), `ParseEntries` (a log's answer) and `ParseRekorPublicKey`, so a cockpit only moves
+  bytes; `Anchor`, `GetByUUID`, `PublicKey`, `DefaultRekorURL` and the Fulcio stub went with the
+  transport. New `scripts/check-no-network.sh`, in CI: no Go file here imports `net`, `net/*` or
+  `crypto/tls`, and a third-party package that does must be on record with its reason (one is: the
+  OpenSSH key-format oracle's `golang.org/x/crypto/ssh`, which dials nothing). `--self-test` shows it
+  fails on a planted import and passes on the tree; on the previous main it fails on `fetch.go` and
+  `rekor.go`. `check-import-direction.sh` drops its list of the cockpit's network files. Docs, man
+  pages and help texts point to the cockpit commands; SPEC §13's informative note names the offline
+  check. No record, id or verification rule changes.
+
 - **SPEC says what the kernels do, where it contradicted itself** (comms-review's owner list,
   17.12.). No behavior changes; each point follows the reference. §7.2: the claim id is
   `sha256(canon(Statement))`, as §8.1, §16 and the code have it (it read `canon(Claim)`); `subject` is a

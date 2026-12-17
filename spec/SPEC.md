@@ -945,8 +945,9 @@ When a short-lived signing certificate is used (e.g. Sigstore-Fulcio), the trans
 proof (e.g. Rekor) SHOULD be carried **inside the record**, so that verification a year later does not
 depend on the certificate still being valid or an external service still answering. The on-record encoding is
 §8.1: an inclusion proof is verification material with `scheme: "rekor-entry"`, bound to the record by
-its content address like any other. *(Scenario 3. `kton anchor --store` records the verified entry as §8.1
-verification material on the record; without `--store` the proof is only printed. What remains open
+its content address like any other. *(Scenario 3. A cockpit records the verified entry as §8.1
+verification material on the record (kton-cockpit: `cockpit anchor`); the reference checks a carried
+entry with no network (`kton.dev/kton/sigstore`: VerifyBinds, VerifySET, VerifyInclusion). What remains open
 is *offline* re-verification of a saved proof - and note that the anchor path reconstructs a root
 supplied by the proof and does not authenticate the log's own checkpoint, so a verified SET is not
 by itself proof that the tree root was authenticated.)*
