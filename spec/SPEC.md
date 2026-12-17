@@ -718,10 +718,9 @@ bytes is not content-addressed - a second representation free to drift from the 
 document is therefore a projection (§14), and its signature stands over the projection, not over the
 record.
 
-**A projection is bound to its record by reference, not by hash.** Any representation of a record
-other than its own envelope - a publication projection (§14), a signed document - MUST carry an
-explicit provenance reference to the record's id (in RDF, `prov:wasDerivedFrom` to its content IRI). A
-reader MUST NOT treat the projection's own hash or signature as the record's.
+**A projection is bound to its record by reference, not by hash.** A publication projection (§14) or a
+signed document MUST carry an explicit provenance reference to the record's id (in RDF, for example
+`prov:wasDerivedFrom` to its content IRI); its own hash or signature is not the record's.
 
 ## 9 Reproduction and normalization
 
