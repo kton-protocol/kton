@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **SPEC says what the kernels do, where it contradicted itself** (comms-review's owner list,
+  17.12.). No behavior changes; each point follows the reference. §7.2: the claim id is
+  `sha256(canon(Statement))`, as §8.1, §16 and the code have it (it read `canon(Claim)`); `subject` is a
+  list; `object` has a third form `{ id }` and may carry further members (a template's fields), with
+  `replaces` defined as a reserved member. §7.4: a seed's `by`/`when` are optional in the grammar, as
+  the text already said. §8: the payload is the Statement's bytes, which a kernel emits canonical
+  (only `foton/v1` must be); identities are over `canon(payload)`; signatures are never merged across
+  differing payload bytes, and a registry keeps the variant it holds (the rule §6.6.1 cited and nothing
+  stated). §8.1 follows. §6.5: the reserved
+  inline `EnvData` shape is gone (the concrete environment travels as `kton-env/v1` material or covered
+  `envRef`). §12: a git merge is an example, not a "supported transport (§11)". Annex C: `/material` is
+  an extension beyond §12's minimum. vocabulary.md: foton is "the run, recorded", as SPEC §3.
+  §9/§10: "distinct", not "independent", producers, inside the §9 MUST NOT too: what is counted is
+  distinct verified signers (`DistinctSigners`), which is checkable; independence is not.
+
 - **SPEC and vocabulary: editorial pass** (comms-review, MH 17.12.: settle editorial noise once, before
   sections are hashed). No change of meaning. One reference style: `§N` throughout SPEC.md (was `§N`,
   `Clause N` and bare `(N.M)` mixed); vocabulary.md writes `SPEC §N`, keeping `§N` for its own

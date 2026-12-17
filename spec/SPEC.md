@@ -324,18 +324,14 @@ holes and producing its declared virtual outputs; a realized (fully bound) foton
 
 ### 6.5 Execution environment *(optional)*
 
-How a foton was produced MAY be recorded, executor-agnostically, in two independent OPTIONAL parts:
+How a foton was produced MAY be recorded, executor-agnostically, in two independent OPTIONAL parts.
+(0.1 drafts reserved an inline `EnvData` member for the concrete stack; it is not part of the record:
+the concrete environment travels as described in the second part.)
 
 - **env-spectrum reference - COVERED.** `protocol.descriptor.environment` MAY be a `SpectrumId`
   (§10) naming an environment class the producer claims to satisfy. Because it lives inside the
   descriptor, it is part of `protocol.ref` and therefore the action key and foton id: a foton produced
   "under a qualified-X environment" is a distinct computation. It names a *qualification*, not an image.
-- **concrete env-data - CARRIED, not covered.** `EnvData := [{ kind, ref, locators? }]` (e.g.
-  `oci`/`nix`/`renv`) records the exact stack for reconstruction. It MUST NOT affect any identity.
-
-  **RESERVED at 0.1**, like `meta` in §6.1: the shape is defined for forward compatibility but is not
-  emitted or parsed, and a conforming implementation MAY ignore it. Because env-data is non-covered,
-  adding it later will not move any identity.
 - **The concrete environment of one producer's run** (an OCI digest, a nix path, a run-server id) is
   that producer's fact, not the record's. For a `foton/v1` record **that declares an environment class**
   it travels beside the record as verification material, scheme `kton-env/v1` (§8.1), one signed
@@ -444,9 +440,9 @@ TermRef := { hash?: ContentHash, uri?: string }   # the relation/context, opaque
 
 ```
 Claim := {
-  subject:   Ref,                # REQUIRED
+  subject:   [ Ref ],            # REQUIRED ; one or more, in signed order
   predicate: TermRef,            # REQUIRED
-  object?:   Ref | Literal,      # OPTIONAL ; Literal := { value, datatype?: TermRef }
+  object?:   Ref | Literal | Id,  # OPTIONAL ; Literal := { value, datatype?: TermRef } ; Id := { id: string }
   context?:  TermRef,            # OPTIONAL
   by:        Identity,           # REQUIRED label; not key-bound - the §8 keyid is authoritative
   when:      string,             # REQUIRED ; RFC 3339 UTC
@@ -455,7 +451,8 @@ Claim := {
 }
 ```
 
-- **claim id** = `sha256(canon(Claim))`, excluding signature material (signatures live in the envelope).
+- **claim id** = `sha256(canon(Statement))`, the canonical form of the whole in-toto Statement the claim
+  travels as (§7.3), excluding signature material (signatures live in the envelope).
 - A claim is **constituted by its signature**: a claim carrying no signature is not a nekton claim and
   a conforming kernel MUST reject it on ingest.
 - **`by` is a self-asserted label, not a proof of identity.** It is covered by the signature (so it
@@ -469,11 +466,15 @@ Claim := {
   sign any date. A reader that needs a time no signer can choose uses an anchor, such as a
   transparency-log entry carried as verification material (§8.1, §13), whose time is the log's.
 - `object` MAY be omitted (unary predicates such as `reviewed`), a `Ref`, a `Literal`, or an
-  identity reference `{ id: string }` (a DID, a key IRI, a pinned image, a spectrum IRI). An `id`
+  identity reference `Id` (a DID, a key IRI, a pinned image, a spectrum IRI). An `id`
   object is indexed like a `Ref` (a content hash in it is normalized as one); the kernel does not
-  interpret it.
+  interpret it. `object` is a JSON object: members other than those of its form (a template's fields)
+  are carried and covered like the rest of the payload, and the kernel interprets none of them.
+- **`object.replaces`** is reserved: when present it is the claim id of a claim this one supersedes
+  (§7.5, §11). Like any member it is covered by the claim id; it is left out of the statement key
+  (§7.5); the kernel records it and decides nothing from it.
 - **A `Literal.value` that is a measurement MUST be a JSON string.** A claim's `object` is the one
-  place in nekton where a free-form quantity enters the record, and a claim id is `sha256(canon(Claim))`,
+  place in nekton where a free-form quantity enters the record, and a claim id is `sha256(canon(Statement))`,
   so a value that an IEEE-754 double cannot hold exactly would be signed in its rounded form and the
   claim would attest to a number nobody measured. Carry it as a string with an explicit `datatype`
   (§5.3). The same applies to any quantity a `why` or an `evidence` Ref describes.
@@ -499,7 +500,7 @@ This is the **only** grammar the kernel mandates. It concerns *structure* (ident
 nesting), never meaning.
 
 - **Seed.** A seed is a signed Statement with `predicateType = "https://kton.dev/scope/v0"` and
-  predicate `{ scope, genesis: true, by, when, parent?, responsible?: [Identity] }`. A scope's identity
+  predicate `{ scope, genesis: true, by?, when?, parent?, responsible?: [Identity] }`. A scope's identity
   is `scope_id = sha256(canon(Seed))`. `by` and `when` are written by the reference on every seed,
   as on every statement, but a kernel does not check them on a seed: the §7.2 required-field rule
   applies to claims, and a seed is governed by the structural fields alone;
@@ -576,11 +577,19 @@ for both layers.
 
 ```
 Envelope := { payloadType: "application/vnd.in-toto+json",
-              payload:     base64(canon(Statement)),
+              payload:     base64(Statement bytes),
               signatures:  [ { keyid, sig } ] }
 PAE = "DSSEv1 " + len(payloadType) + " " + payloadType + " " + len(payload) + " " + payload
 ```
 
+- **The payload is the Statement's JSON bytes.** A kernel emits them in canonical form (§5), and a
+  `foton/v1` payload MUST be canonical (§6.6.1); any other payload need only canonicalize. Every
+  identity - foton id, claim id - is computed over `canon(payload)`, never over the bytes as sent, so
+  two payloads that differ only in serialization have one id.
+- **A signature belongs to its payload bytes.** An envelope MAY gather several signatures, all over its
+  one payload. Signatures are never merged across differing payload bytes, even when the payloads
+  share an id: a registry keeps the envelope it holds and attaches no signature over other bytes to it;
+  which variant it holds then depends on ingest order (a known limitation).
 - Signatures are computed over `PAE`. Default algorithm **Ed25519**; an implementation MAY support
   ECDSA/RSA.
 - `keyid` = first 16 hex chars of `sha256(public_key_raw)`.
@@ -630,7 +639,8 @@ VerificationMaterial := { subject:   "sha256:<hex>",
 ```
 
 - **`subject` MUST be the record's content address** - a foton id or a claim id - and a scheme that
-  signs bytes MUST sign the **canonical Statement bytes**, which are exactly the envelope's `payload`.
+  signs bytes MUST sign the **canonical Statement bytes**, `canon(payload)`, which are the envelope's
+  `payload` whenever it was emitted canonical (§8), as a kernel always emits it.
   It MUST NOT rest on a filename, on a particular serialization of the envelope, or on co-location.
 
   How tight the binding then is differs between the two layers, and an implementer should know which
@@ -733,7 +743,7 @@ recorded as a foton of its own.
   or the potential it is named by does, whether it is named by foton id or by its `protocol.ref` (a ref
   whose recorded potentials are all conditional names a conditional potential) - and it can never be
   L0-qualified. A producer
-  foton that is conditional MUST NOT count toward the number of independent producers of an output
+  foton that is conditional MUST NOT count toward the number of distinct producers of an output
   (↻N): capturing the same answer from a database is not reproducing a computation. A reproduction *of*
   a conditional foton may be recorded, but never counts toward qualification.
 
@@ -781,7 +791,7 @@ A registry is a self-hosted collection of records. There is no central registry.
 - **Conditional fotons stay visible as such.** `by-action-key` returns a conditional foton (§6.2) like any
   other, **marked as conditional**; the consumer decides. Downstream fotons are ordinary (their inputs
   are pinned by hash), but every answer that makes a reproducibility statement over a lineage - lineage,
-  the number of independent producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
+  the number of distinct producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
   on a conditional foton.
 - A conforming implementation MUST provide O(1) hash indexes: for plankton `by-output-hash`,
   `by-input-hash`, `by-action-key`, `id → object`; for nekton `by-subject`, `by-predicate`,
@@ -883,7 +893,7 @@ Records are immutable and content-addressed, so replication is a conflict-free s
      have changed since** - MUST be numbered above it.
   3. **Independent of content.** The sequence MUST NOT be derived from the record's identity, its
      hash, or any ordering a record's author can influence. Otherwise a participant who can write a
-     record - a git merge is a supported transport (§11) - can choose one that reorders the store
+     record - for example by a git merge of a store - can choose one that reorders the store
      and pushes an existing record back under a peer's cursor, where that peer will never ask for it
      again.
 
@@ -1049,7 +1059,7 @@ GET /sync?since=<cursor>                   -> { "records": [ ... ], "max": <curs
 GET /blob?hash=<content hash>              -> the bytes, or 404; 400 if not a content hash
 GET /claims?subject=|object=|signer=|predicate=  -> { "records": [ <envelope> ... ] }
 GET /claim?id=<claim id>                   -> { "records": [ <envelope> ] }, or 404 if not held
-GET /material?subject=<record id>          -> { "subject", "material": [ ... ] }   (§8.1)
+GET /material?subject=<record id>          -> { "subject", "material": [ ... ] }   (§8.1; an extension, not in §12's minimum)
 ```
 
 A malformed or missing parameter answers 400. A record this participant does not hold answers 404.

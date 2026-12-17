@@ -27,7 +27,7 @@ and versioned:
 
 | Term | IRI | Meaning |
 |---|---|---|
-| foton | `https://kton.dev/foton/v0` | a reproducible result: inputs → protocol → outputs (SPEC §6) |
+| foton | `https://kton.dev/foton/v0` | the run, recorded: inputs → protocol → outputs (SPEC §3, §6) |
 | claim | `https://kton.dev/claim/v0` | a signed subject–predicate–object attestation (SPEC §7) |
 | scope / seed | `https://kton.dev/scope/v0` | the structural chain grammar (SPEC §7.4) |
 | reproduces (L0/L1/L2) | `nk:reproduces` | convention: a reproduction claim about the reproduced foton, carrying `reproducedBy` (the candidate), `level` (L0/L1/L2) and, for L1, `normalizer` (SPEC §9). The kernel carries it and checks nothing in it |
