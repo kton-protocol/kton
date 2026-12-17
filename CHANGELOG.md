@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **SPEC and vocabulary: editorial pass** (comms-review, MH 17.12.: settle editorial noise once, before
+  sections are hashed). No change of meaning. One reference style: `§N` throughout SPEC.md (was `§N`,
+  `Clause N` and bare `(N.M)` mixed); vocabulary.md writes `SPEC §N`, keeping `§N` for its own
+  sections. US spelling throughout (serialization, organization, unrecognized, fulfill/fulfillment,
+  judgment). Upper-case words that are not RFC 2119 keywords (REFUSED, ONLY, LOCAL, NOT in prose, ...)
+  are lower case. Fixed: two continuation lines that rendered
+  as nested bullets; the `ray` definition pointing to §6.2 instead of §10; repo-root `spec/vocabulary.md`
+  paths; Annex C's "reference client" (there is none) and its `sync` answer missing `epoch`; Annex B
+  missing scenario tags 2 → 7.4 and 8 → 5.6; "a registry is a self-hosted scope" (now "collection",
+  since scope is a defined term); the Spectrum grammar's undefined `PotentialId` (now `string`, the
+  potential's id) and `output: sha256` (now `ContentHash`); the stale "(0.1 - new)" marker on §8.1;
+  "subnekton" in the vocabulary; long source lines rewrapped. Internal notes out of the text (MH
+  17.12.): two "this item used to / the clause previously said" asides, the history of the number
+  rule and of the removed HTTP client, a date in the vocabulary, and the issue links in §7.4 and the
+  vocabulary.
+
 - **"nekton → plankton, never the reverse" now says it holds for code only** (MH 16.12.). SPEC §16
   listed "nekton references plankton by hash only (never the reverse)" as a stable invariant, but a
   foton's inputs are any files by hash, so a claim or a nekton file can be one (a query or verdict
