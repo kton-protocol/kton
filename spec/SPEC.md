@@ -743,7 +743,7 @@ recorded as a foton of its own.
   or the potential it is named by does, whether it is named by foton id or by its `protocol.ref` (a ref
   whose recorded potentials are all conditional names a conditional potential) - and it can never be
   L0-qualified. A producer
-  foton that is conditional MUST NOT count toward the number of independent producers of an output
+  foton that is conditional MUST NOT count toward the number of distinct producers of an output
   (↻N): capturing the same answer from a database is not reproducing a computation. A reproduction *of*
   a conditional foton may be recorded, but never counts toward qualification.
 
@@ -791,7 +791,7 @@ A registry is a self-hosted collection of records. There is no central registry.
 - **Conditional fotons stay visible as such.** `by-action-key` returns a conditional foton (§6.2) like any
   other, **marked as conditional**; the consumer decides. Downstream fotons are ordinary (their inputs
   are pinned by hash), but every answer that makes a reproducibility statement over a lineage - lineage,
-  the number of independent producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
+  the number of distinct producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
   on a conditional foton.
 - A conforming implementation MUST provide O(1) hash indexes: for plankton `by-output-hash`,
   `by-input-hash`, `by-action-key`, `id → object`; for nekton `by-subject`, `by-predicate`,

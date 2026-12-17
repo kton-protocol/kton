@@ -13,6 +13,8 @@
   inline `EnvData` shape is gone (the concrete environment travels as `kton-env/v1` material or covered
   `envRef`). §12: a git merge is an example, not a "supported transport (§11)". Annex C: `/material` is
   an extension beyond §12's minimum. vocabulary.md: foton is "the run, recorded", as SPEC §3.
+  §9/§10: "distinct", not "independent", producers, inside the §9 MUST NOT too: what is counted is
+  distinct verified signers (`DistinctSigners`), which is checkable; independence is not.
 
 - **SPEC and vocabulary: editorial pass** (comms-review, MH 17.12.: settle editorial noise once, before
   sections are hashed). No change of meaning. One reference style: `§N` throughout SPEC.md (was `§N`,
