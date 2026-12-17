@@ -12,8 +12,11 @@
   paths; Annex C's "reference client" (there is none) and its `sync` answer missing `epoch`; Annex B
   missing scenario tags 2 → 7.4 and 8 → 5.6; "a registry is a self-hosted scope" (now "collection",
   since scope is a defined term); the Spectrum grammar's undefined `PotentialId` (now `string`, the
-  potential's id) and `output: sha256` (now `ContentHash`); the stale "(0.1 - new)" marker on §8.1; "subnekton" in the vocabulary; long
-  source lines rewrapped.
+  potential's id) and `output: sha256` (now `ContentHash`); the stale "(0.1 - new)" marker on §8.1;
+  "subnekton" in the vocabulary; long source lines rewrapped. Internal notes out of the text (MH
+  17.12.): two "this item used to / the clause previously said" asides, the history of the number
+  rule and of the removed HTTP client, a date in the vocabulary, and the issue links in §7.4 and the
+  vocabulary.
 
 - **"nekton → plankton, never the reverse" now says it holds for code only** (MH 16.12.). SPEC §16
   listed "nekton references plankton by hash only (never the reverse)" as a stable invariant, but a

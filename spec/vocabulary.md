@@ -18,7 +18,7 @@ examples are application vocabulary, not the protocol.*
 | Equivalence / hierarchy | **OWL / SKOS** | `owl:sameAs`, `skos:broader` |
 | Licensing identifiers | SPDX | license ids |
 | Publication projection | nanopublication / Trusty URI | SPEC §14 |
-| Evidence / assertion modelling | **SEPIO** / micropublication | evidence graphs over review claims *(candidate; not yet mapped to specific terms)* |
+| Evidence / assertion modeling | **SEPIO** / micropublication | evidence graphs over review claims *(candidate; not yet mapped to specific terms)* |
 
 ## 2. kton-native terms (owned - no published equivalent)
 
@@ -37,8 +37,8 @@ and versioned:
 | action_key | (computed) | the identity of a computation, inputs+protocol (SPEC §6.3) |
 | declared step | `nk:declared` | a step its signer declares was not observed by a recorder: `protocol.descriptor.declared` = `hand` (a person stated it) or `heuristic:<name>` (a tool inferred it); absent = not declared by its signer (which does not make it observed). Projected as written; the kernel does not act on it (SPEC §6.2) |
 | conditional foton | `protocol.conditions` | a foton reproducible only under conditions (SPEC §6.2). Conventional `kind`s: `database`, `network`, `clock`, `random`, `license`, `manual` (a person did the step; `ref` names the procedure followed, never the person - who did it is the signature's business), `llm` (a language-model agent did the step; `ref` = model or agent id where known, self-declared; add `network` only if the step also read other remote state) - the kernel acts on presence, not on the value ([#249](https://github.com/kton-protocol/kton/issues/249)) |
-| registers | `nk:registers` | a root entry: this store opened the child scope whose seed is the subject (SPEC §7.4, [#213](https://github.com/kton-protocol/kton/issues/213)) |
-| replaces | `nk:replaces` | the claim this claim replaces: the reserved template field `replaces`, a claim id, projected under this IRI whatever an alias file maps the name to ([#257](https://github.com/kton-protocol/kton/issues/257)). What is in force is the reader's verdict, not the kernel's |
+| registers | `nk:registers` | a root entry: this store opened the child scope whose seed is the subject (SPEC §7.4) |
+| replaces | `nk:replaces` | the claim this claim replaces: the reserved template field `replaces`, a claim id, projected under this IRI whatever an alias file maps the name to. What is in force is the reader's verdict, not the kernel's |
 | sealed at | `nk:sealedAt` | a seal: subject a scope's seed, object the head that scope stood at as `{"hash": "sha256:…"}` (the head's claim id, not an IRI), the claim chained into its parent scope. The parent now carries that head, so a tail dropped from the scope afterwards is detectable (SPEC §7.4) |
 | closed at | `nk:closedAt` | a close: as a seal, and the scope is finished; a reader may leave it out of what it loads. Subject the seed, object the head at closing (`{"hash": "sha256:…"}`), chained into the parent |
 | reopened at | `nk:reopenedAt` | a reopen: subject a closed scope's seed, object its head at reopening (`{"hash": "sha256:…"}`), chained into the parent after the close it lifts |
@@ -87,7 +87,7 @@ never requires them. They live in aliases/templates, not the spec.
 
 ## 4. Deprecated
 
-- **`nk:confirmed`** → removed from the protocol vocabulary (2026-12-15): a lightweight confirmation
+- **`nk:confirmed`** → removed from the protocol vocabulary: a lightweight confirmation
   is application vocabulary (§3).
 - **`identity-equivalent`** → removed. Byte/canonical identity is `reproduces` at `level: L0`/`L1`
   (SPEC §9); logical identity is `owl:sameAs`. There is no separate native term.
