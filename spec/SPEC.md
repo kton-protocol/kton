@@ -151,9 +151,9 @@ testable (see the conformance tests in `../reference/core/canon_test.go`):
   cannot accept an input whose identity it cannot keep distinct.
 
   The restriction is on the **value**, never on the spelling. Enforcing it only for integer literals -
-  and letting the exponent and decimal forms of the same value through - is the defect this rule
-  replaces: it made acceptance depend on how a number was written, and it produced canonical output
-  the same canonicalizer then refused to parse. **`canon(canon(x)) == canon(x)` MUST hold for every
+  and letting the exponent and decimal forms of the same value through - would make acceptance depend
+  on how a number was written, and would produce canonical output the same canonicalizer then refuses
+  to parse. **`canon(canon(x)) == canon(x)` MUST hold for every
   accepted input.**
 - **A value that needs more precision or range than an IEEE-754 double can hold** - a high-precision
   measurement, a large integer id, an exact decimal - **MUST be carried as a JSON string, never a JSON
@@ -533,7 +533,6 @@ nesting), never meaning.
   without naming any scope; a statement without `scope` stays valid (§11). Whether anything is missing
   after the last entry held is answered as for every scope, by a seal. A root belongs to a store, not
   to a key: "everything key K said" is the `by-signer` index (§11).
-  ([#213](https://github.com/kton-protocol/kton/issues/213))
 - **Fork.** Two statements of one scope naming the same `prev` are a fork. It happens when a store is
   copied and both copies keep writing. Both statements are valid (§11); an implementation reports a
   fork as a fact and MUST NOT reject either. A writer continues from the entry it appended itself, not
@@ -568,7 +567,7 @@ statement without those fields:
   revert, not a repeat. Its key equals the replaced claim's, because `replaces` is out of the key; a
   writer that skipped it would leave `c'` in force.
   The same writer looks a repeat up under its own key and MUST verify that key's signature on the claim
-  found (§8) before relying on it: a lookup by keyid matches the envelope's label, and a relabelled
+  found (§8) before relying on it: a lookup by keyid matches the envelope's label, and a relabeled
   envelope carries any label.
 
 ## 8 Signatures and identity (DSSE) - shared trust layer
@@ -825,9 +824,7 @@ A registry is a self-hosted collection of records. There is no central registry.
 
      *This obligation is on whoever **issues** a verdict - a gate, a release process, a reviewer - not on
      the kernel, which has no verdicts of its own and treats such a claim's predicate as opaque (§7).
-     A kernel carries and indexes it; it neither adds the corpus nor checks for it. Stated because
-     the clause previously said only "MUST" and an implementer could reasonably have read it as a
-     kernel duty and found nothing to implement.*
+     A kernel carries and indexes it; it neither adds the corpus nor checks for it.*
 
   A conforming reader MUST NOT generalize either closed-world rule (e.g. "a dangling link is rejected")
   to the open substrate; outside a sealed scope or a gate, an unresolved reference is *incomplete*, not
@@ -1001,7 +998,7 @@ A conforming implementation MUST:
    identifiers, and a kernel that rejected a `reproduces` claim for lacking a level would have to
    know what `reproduces` means - which is exactly the vocabulary knowledge §7 says it MUST NOT
    require. The kernel's duty is to carry and index the claim faithfully; the duty to refuse it is
-   the reader's. This item used to name the kernel and contradicted both clauses.*
+   the reader's.*
 7. if it carries verification material (§8.1) - which is OPTIONAL to produce and OPTIONAL to carry -
    not reject an unrecognized `scheme`, not treat its absence or invalidity as affecting a record's
    validity or resolvability, and not report a record as verified on the strength of material it did
@@ -1071,8 +1068,7 @@ Both are distinct from an empty `records` list, which means "held, nothing match
 The reference implementation ships **neither half** of this binding: no server, and no client
 either. A specification of a protocol is not a place to distribute a network service - a server that
 binds a port carries security obligations (authentication, transport security, rate limiting, request
-bounds) that belong to a deployment - and the client half turned out to have no caller at all, while
-bringing four unbounded HTTP clients with it. Writing either over the table above is a small amount
+bounds) that belong to a deployment - and a client belongs to the application that calls it. Writing either over the table above is a small amount
 of code in any language, and `../reference/testdata/federation/` fixes the bytes it must produce.
 
 It does answer §12 over a different binding: `plankton records --json --since N` and
