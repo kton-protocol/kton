@@ -601,7 +601,7 @@ PAE = "DSSEv1 " + len(payloadType) + " " + payloadType + " " + len(payload) + " 
   of an envelope's signatures verifies). It MUST NOT sign on **ingest**, MUST NOT hold or manage signing
   keys, and MUST NOT add a signature its caller did not ask for. Offering a signing helper to a caller
   that holds its own key is permitted and expected; a kernel SHOULD additionally expose the two halves
-  separately - the bytes to be signed, and a call that takes a signature back - so that a caller signing
+  separately - the bytes to be signed, and a seal call that takes a signature back - so that a caller signing
   in a browser, a smartcard or an HSM never hands the kernel a private key at all. It does **not** verify
   signatures on **ingest**: the wire carries a `keyid`, not the key, so ingest cannot check a signature:
   it rejects *unsigned* claims (§7.2) but stores signed ones unverified. Trust is conferred only by an
@@ -743,7 +743,7 @@ recorded as a foton of its own.
   or the potential it is named by does, whether it is named by foton id or by its `protocol.ref` (a ref
   whose recorded potentials are all conditional names a conditional potential) - and it can never be
   L0-qualified. A producer
-  foton that is conditional MUST NOT count toward the number of distinct producers of an output
+  foton that is conditional MUST NOT count toward the number of independent producers of an output
   (↻N): capturing the same answer from a database is not reproducing a computation. A reproduction *of*
   a conditional foton may be recorded, but never counts toward qualification.
 
@@ -755,7 +755,7 @@ names the output its ray must reproduce. Which rays go into a spectrum (e.g. cho
 practice, not protocol.
 
 ```
-Spectrum := { spectrum: string, of?: string, normalizer?: ContentHash,
+Spectrum := { spectrum: string, of?: string, normalizer?: string,  # the normalizer potential's id (§9)
               members: [ { name, output: ContentHash, model?: string, data?: string } ] }
 ```
 
@@ -791,7 +791,7 @@ A registry is a self-hosted collection of records. There is no central registry.
 - **Conditional fotons stay visible as such.** `by-action-key` returns a conditional foton (§6.2) like any
   other, **marked as conditional**; the consumer decides. Downstream fotons are ordinary (their inputs
   are pinned by hash), but every answer that makes a reproducibility statement over a lineage - lineage,
-  the number of distinct producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
+  the number of independent producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
   on a conditional foton.
 - A conforming implementation MUST provide O(1) hash indexes: for plankton `by-output-hash`,
   `by-input-hash`, `by-action-key`, `id → object`; for nekton `by-subject`, `by-predicate`,
