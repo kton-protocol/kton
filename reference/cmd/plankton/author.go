@@ -220,11 +220,12 @@ func authorConvenience(args []string) error {
 	kind := "script"
 	addFlag := false
 	strict := false
-	printID := false                 // print ONLY the bare foton id to stdout (human lines go to stderr) - for scripting
-	locatedAuto := false             // default a file://<abs> locator for every --in/--out that lacks an explicit --located
-	located := map[string][]string{} // logical path -> fetch URIs (CARRIED)
-	statement := ""                  // "" / v0 (default) or v1 (canonical form, SPEC §6.6.1)
-	var conditions []core.Condition  // --condition KIND[=REF]: a conditional foton (SPEC §6.2), v1 only
+	printID := false                  // print ONLY the bare foton id to stdout (human lines go to stderr) - for scripting
+	locatedAuto := false              // default a file://<abs> locator for every --in/--out that lacks an explicit --located
+	located := map[string][]string{}  // logical path -> fetch URIs (CARRIED)
+	identified := map[string]string{} // logical path -> persistent identity <scheme>:<value> (CARRIED, #220)
+	statement := ""                   // "" / v0 (default) or v1 (canonical form, SPEC §6.6.1)
+	var conditions []core.Condition   // --condition KIND[=REF]: a conditional foton (SPEC §6.2), v1 only
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--add":
@@ -286,6 +287,25 @@ func authorConvenience(args []string) error {
 				}
 				p = strings.TrimPrefix(filepath.ToSlash(p), "./")
 				located[p] = append(located[p], u)
+			}
+		case "--identified":
+			i++
+			if i < len(args) {
+				p, id, ok := splitKV(args[i])
+				if !ok {
+					return fmt.Errorf("--identified wants PATH=<scheme>:<value>, got %q", args[i])
+				}
+				if !foton.ValidID(id) {
+					return fmt.Errorf("--identified %s: %q is not <scheme>:<value> (e.g. doi:10.1234/x, swh:1:cnt:…)", p, id)
+				}
+				if filepath.IsAbs(p) {
+					p = filepath.Base(p)
+				}
+				p = strings.TrimPrefix(filepath.ToSlash(p), "./")
+				if prev, dup := identified[p]; dup && prev != id {
+					return fmt.Errorf("--identified %s twice (%s, %s); a file has one identity", p, prev, id)
+				}
+				identified[p] = id
 			}
 		case "--strict":
 			strict = true
@@ -355,7 +375,7 @@ func authorConvenience(args []string) error {
 					uri = []string{"file://" + filepath.ToSlash(abs)}
 				}
 			}
-			fs = append(fs, fileSpec{Path: logical, Hash: core.HashBytes(b), URI: uri})
+			fs = append(fs, fileSpec{Path: logical, Hash: core.HashBytes(b), URI: uri, ID: identified[logical]})
 		}
 		return fs, nil
 	}
@@ -369,12 +389,27 @@ func authorConvenience(args []string) error {
 	}
 	// foton/v1 keeps nothing carried in the signed record: the locators come out of the files here
 	// and are attached beside the record as signed material once it is ingested (SPEC §6.6.1, §8.1).
+	for p := range identified {
+		found := false
+		for _, f := range append(append([]fileSpec{}, inFs...), outFs...) {
+			if f.Path == p {
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("--identified %s names no --in or --out path", p)
+		}
+	}
 	var locFs []fileSpec
+	if len(identified) > 0 && statement != "v1" {
+		return fmt.Errorf("--identified travels as locator material beside a foton/v1 record (SPEC §6.1, §8.1); " +
+			"foton/v0 carries no id - add --statement v1")
+	}
 	if statement == "v1" {
 		strip := func(fs []fileSpec) []fileSpec {
 			out := make([]fileSpec, len(fs))
 			for i, f := range fs {
-				if len(f.URI) > 0 {
+				if len(f.URI) > 0 || f.ID != "" {
 					locFs = append(locFs, f)
 				}
 				out[i] = fileSpec{Path: f.Path, Hash: f.Hash}
@@ -383,7 +418,7 @@ func authorConvenience(args []string) error {
 		}
 		inFs, outFs = strip(inFs), strip(outFs)
 		if len(locFs) > 0 && !addFlag {
-			return fmt.Errorf("--statement v1 attaches locators to the record in a registry; add --add (or drop --located)")
+			return fmt.Errorf("--statement v1 attaches locators to the record in a registry; add --add (or drop --located/--identified)")
 		}
 	}
 	spec := authorSpec{Predicate: "foton", Statement: statement, Inputs: inFs, Outputs: outFs}

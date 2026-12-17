@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **A file's persistent identity travels as locator material** (#220, K4; MH 17.12.). SPEC §6.1 no
+  longer reserves `FileRef.id`: it names a file version by an identity that is neither a location nor
+  its content (a DOI, a Software Heritage id, an entity and version in a versioned store), in the form
+  `<scheme>:<value>`, opaque to the kernel, kept and returned, never resolved; bytes are verified against
+  the hash, never the id, and `id` never carries how a step is wired. It travels only in `kton-locator/v1`
+  material (§8.1): a subject is now `{name, digest, uri?, id?}` with at least one of `uri` and `id`. A
+  `foton/v1` record refuses a subject `id` as it refuses `uri` (§6.6.1); `foton/v0` is unchanged. New
+  `plankton author --identified PATH=<scheme>:<value>` (with `--statement v1 --add`); `show --trust-keys`
+  prints `identified:`. `vocabulary.md` §5 lists known schemes informatively (doi, swh, hdl, ark, urn;
+  free-form otherwise) and maps `id` to `dcterms:identifier`. Conformance vector
+  `reference/testdata/locator-v1-id.statement.json`. Additive: no foton id or action key changes.
+  Decided on the issue's open questions: unbound slots (an id with no hash) are not in this change;
+  schemes are free-form with an informative list; `kton-locator/v1` is extended, no separate scheme.
+
 - **SPEC: five decisions from the editorial review** (MH 17.12., on kton's recommendations). §14
   stays informative; its one requirement, that a projection is bound to its record by an explicit
   provenance reference and never by hash, is now stated in §8.1, unchanged in substance. Annex A and

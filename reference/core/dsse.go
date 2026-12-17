@@ -129,6 +129,10 @@ type Subject struct {
 	Name   string            `json:"name"`
 	Digest map[string]string `json:"digest"`
 	URI    []string          `json:"uri,omitempty"` // CARRIED (spec §6.1): where the bytes may be fetched; NOT part of the foton id
+	// ID is a file's persistent identity (`<scheme>:<value>`, e.g. a DOI, a Software Heritage id, an
+	// entity and version in a versioned store): CARRIED like uri (spec §6.1). It travels in
+	// kton-locator/v1 material (§8.1) and is refused on the foton/v1 wire; a foton/v0 reader ignores it.
+	ID string `json:"id,omitempty"`
 }
 
 // Statement is an in-toto v1 Statement (spec §6.6).

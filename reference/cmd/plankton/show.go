@@ -202,7 +202,12 @@ func showHuman(id string, f *core.Foton, env core.Envelope, c carried) error {
 			fmt.Printf("                %d different environments: the producers ran this in different images\n", len(envs))
 		}
 		for _, l := range c.Locators {
-			fmt.Printf("located:        %s -> %s  (said by %s, verified)\n", l.Path, strings.Join(l.URI, ", "), l.Signer)
+			if len(l.URI) > 0 {
+				fmt.Printf("located:        %s -> %s  (said by %s, verified)\n", l.Path, strings.Join(l.URI, ", "), l.Signer)
+			}
+			if l.ID != "" {
+				fmt.Printf("identified:     %s as %s  (said by %s, verified)\n", l.Path, l.ID, l.Signer)
+			}
 		}
 		if len(c.Environments) == 0 && len(c.Locators) == 0 {
 			fmt.Printf("carried:        no environment or locator material from a trusted key\n")
