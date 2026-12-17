@@ -14,7 +14,7 @@ examples are application vocabulary, not the protocol.*
 | Lineage, agents, activities | **PROV-O** | `prov:wasDerivedFrom`, `prov:used`, `prov:wasGeneratedBy`, `prov:wasAttributedTo`, `prov:wasAssociatedWith`, `prov:actedOnBehalfOf` |
 | Authoring / versioning provenance | **PAV** | `pav:createdBy`, `pav:authoredBy`, `pav:retrievedFrom`. PAV has **no** review property; see §3 |
 | Key -> principal control (identity) | **W3C Security Vocabulary** | `sec:controller`, `sec:Multikey` - a signed key-to-principal binding is a lightweight Verifiable Credential; keys are named by their content IRI (`pk:<hash>`), principals by IRI (`did:web:`, `model:`) |
-| Location / retrieval | **DCAT** | `dcat:downloadURL` (the `located-at` mechanism; SPEC §12) |
+| Location / retrieval | **DCAT** | `dcat:downloadURL`, the projection of a FileRef's `uri` (SPEC §6.1) and of `kton-locator/v1` material (SPEC §8.1); not emitted by the reference export yet |
 | Equivalence / hierarchy | **OWL / SKOS** | `owl:sameAs`, `skos:broader` |
 | Licensing identifiers | SPDX | license ids |
 | Publication projection | nanopublication / Trusty URI | SPEC §14 |
