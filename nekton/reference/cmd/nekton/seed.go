@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"kton.dev/nekton/claim"
-	"kton.dev/plankton/core"
 )
 
 // whenOr returns an explicit --when, or the wall clock when none was given. `when` is COVERED by
@@ -96,29 +95,10 @@ func seed(args []string) error {
 	if err != nil {
 		return err
 	}
-	body := map[string]any{
-		"scope":   name,
-		"genesis": true,
-		"by":      by,
-		"when":    stamp,
-	}
-	if parent != "" {
-		// `parent` is a Ref (nekton SPEC §7.4): {hash?, uri?}. NOT the subject shape,
-		// {"digest":{"sha256":...}} - the two look interchangeable and are not. claim.Ref does not
-		// read `digest`, so emitting it signs a parent nothing can resolve into a permanent claim id.
-		if h, ok := core.NormalizeContentHash(parent); ok {
-			body["parent"] = map[string]any{"hash": h}
-		} else if strings.Contains(parent, ":") && !strings.HasPrefix(parent, "sha256:") {
-			body["parent"] = map[string]any{"uri": parent}
-		} else {
-			return fmt.Errorf("--parent %q is neither a content hash nor a URI - a parent scope is named\n"+
-				"  by its scope id (sha256:<64 hex>) or by a URI", parent)
-		}
-	}
-	spec := claimSpec{
-		Subject:       []subjSpec{{URI: "urn:nekton:scope:" + name}},
-		PredicateType: claim.ScopePredicateType,
-		PredicateBody: body,
+	// The seed's shape is the library's (claim.SeedSpec), shared with every other author of a seed.
+	spec, err := claim.SeedSpec(name, by, stamp, parent)
+	if err != nil {
+		return err
 	}
 	if out == "" && !addFlag {
 		out = "seed." + strings.ReplaceAll(name, "/", "-") + ".dsse.json"

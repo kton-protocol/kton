@@ -17,7 +17,8 @@
 #
 # Usage:
 #   nekton-vote --motion m.json --roster r.json --ballots DIR --keys PUBDIR \
-#               --method liquid-democracy@0.1 --sign key.pem -o result.json
+#               --method liquid-democracy@0.1 --sign teller.key -o result.json
+#   --sign is a plankton key (plankton keygen) or an OpenSSH Ed25519 key: plankton author signs with it.
 #   Ballots are COUNTED by VERIFIED signing keyid (--keys = the eligible voters' *.pub; roster voter
 #   ids ARE keyids). A ballot's self-declared `by` is display-only and never confers a vote.
 #
@@ -35,6 +36,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
 : "${MOTION:?--motion required}" "${ROSTER:?--roster required}" "${BALLOTS:?--ballots required}" "${KEY:?--sign required}" \
   "${KEYS:?--keys DIR of the eligible voters .pub keys is required to verify ballots}"
 NEKTON="${NEKTON:-nekton}"   # the kernel verifier used to authenticate each ballot's signature
+PLANKTON="${PLANKTON:-plankton}"   # the kernel author that writes and signs the tally's foton
 
 py() { python3 -c "$1" "${@:2}"; }   # tiny inline reads for the two scalar pulls we need
 TOPIC="$(py 'import json,sys;print(json.load(open(sys.argv[1]))["topic"])' "$MOTION")"
@@ -129,7 +131,10 @@ JSON
 echo "$raw_result" | python3 -c 'import json,sys;json.dump(json.load(sys.stdin),open(sys.argv[1],"w"),indent=2)' "$OUT"
 RESULT_H="$($CODEC canon-hash "$OUT")"
 
-# ---- emit the plankton foton Statement (kind=tally) + sign DSSE --------------------------
+# ---- record the tally as a foton: plankton writes and signs it ----------------------------
+# The record's bytes are the kernel's, never this executor's: plankton author (spec-file form) builds
+# the foton/v1 statement through the kernel library and signs it. This executor only says what ran:
+# the descriptor (method and rules), the inputs and the result, each by the hash computed above.
 PROTO="$(mktemp)"; cat > "$PROTO" <<JSON
 {"method":{"id":"${METHOD%@*}","version":"${METHOD#*@}",
   "rules":{"direct_vote_overrides_delegation":true,"delegation_scoped_to_topic":true,
@@ -137,12 +142,22 @@ PROTO="$(mktemp)"; cat > "$PROTO" <<JSON
            "voter_order":"sorted-by-id"}},
  "env":{"tool":"nekton-vote","version":"0.1"},"outputs_capture":["result.json"]}
 JSON
-INPUTS_TSV="$(mktemp)"; { printf 'roster.json\t%s\n' "$roster_h"; printf 'motion.json\t%s\n' "$motion_h"
-  printf '%s\n' "${INPUT_HASHES[@]}"; } > "$INPUTS_TSV"
-$CODEC foton "$RESULT_H" "$PROTO" "$INPUTS_TSV" > tally.foton.statement.json
-$CODEC dsse-sign tally.foton.statement.json "$KEY" > tally.foton.dsse.json
-PROTO_REF="$(python3 -c 'import json,sys;print(json.load(open("tally.foton.statement.json"))["predicate"]["protocol"]["ref"])')"
-rm -f "$PROTO" "$INPUTS_TSV"
+SPEC="$(mktemp)"
+py 'import json,sys
+desc = json.load(open(sys.argv[1]))
+spec_out, result_h, roster_h, motion_h = sys.argv[2:6]
+inputs = [{"path": "roster.json", "hash": roster_h}, {"path": "motion.json", "hash": motion_h}]
+for line in sys.argv[6:]:
+    name, h = line.split("\t")
+    inputs.append({"path": name, "hash": h})
+json.dump({"protocol": {"kind": "tally", "descriptor": desc}, "inputs": inputs,
+           "outputs": [{"path": "result.json", "hash": result_h}]}, open(spec_out, "w"))' \
+  "$PROTO" "$SPEC" "$RESULT_H" "$roster_h" "$motion_h" "${INPUT_HASHES[@]}"
+"$PLANKTON" author "$SPEC" "$KEY" tally.foton.dsse.json >/dev/null
+py 'import json,sys,base64;sys.stdout.write(base64.b64decode(json.load(open(sys.argv[1]))["payload"]).decode())' \
+  tally.foton.dsse.json > tally.foton.statement.json
+PROTO_REF="$(py 'import json,sys;print(json.load(open(sys.argv[1]))["predicate"]["protocol"]["ref"])' tally.foton.statement.json)"
+rm -f "$PROTO" "$SPEC"
 
 # ---- report ------------------------------------------------------------------------------
 echo "nekton-vote: topic        $TOPIC"

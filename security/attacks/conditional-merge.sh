@@ -30,9 +30,12 @@ sign_raw() {
     '{payloadType:$pt, payload:$p, signatures:[{keyid:"", sig:$s}]}' > "$3"
 }
 
-plankton author --cmd "psql -f q.sql" --in q.sql --out snap.csv --sign a.key -o v0.dsse >/dev/null 2>&1
-jq -r .payload v0.dsse | base64 -d > v0.json 2>/dev/null
-[ -s v0.json ] || { echo "setup failed: no v0 record authored"; echo "VERDICT: INCONCLUSIVE"; exit 0; }
+# plankton writes foton/v1 only (SPEC Annex D), so the v0 record is derived from its v1 payload: the
+# same subjects, inputs and protocol under the v0 predicateType - a well-formed v0 statement (specVersion
+# is optional there), signed outside plankton like the variant.
+plankton author --cmd "psql -f q.sql" --in q.sql --out snap.csv --sign a.key -o v1.dsse >/dev/null 2>&1
+jq -r .payload v1.dsse | base64 -d | jq -cS '.predicateType = "https://kton.dev/foton/v0"' | tr -d '\n' > v0.json 2>/dev/null
+[ -s v0.json ] || { echo "setup failed: no v0 record built"; echo "VERDICT: INCONCLUSIVE"; exit 0; }
 
 # POSITIVE CONTROL: the honest v0 bytes, signed this way, are admitted.
 sign_raw tool.key v0.json ctl.dsse || { echo "VERDICT: N-A (openssl cannot sign Ed25519 here)"; exit 0; }
@@ -47,7 +50,7 @@ st=json.load(open(sys.argv[1])); st["predicate"]["protocol"]["conditions"]=[{"ki
 sys.stdout.write(json.dumps(st,separators=(",",":"),sort_keys=True))' v0.json > v0c.json
 sign_raw tool.key v0c.json v0c.dsse || { echo "VERDICT: INCONCLUSIVE"; exit 0; }
 export PLANKTON_DIR="$W/reg"
-plankton add v0.dsse >/dev/null 2>&1
+plankton add ctl.dsse >/dev/null 2>&1
 if plankton add v0c.dsse >/dev/null 2>&1; then v0merged=1; else v0merged=0; fi
 
 if [ "$v0merged" = 1 ]; then
