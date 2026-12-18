@@ -310,9 +310,11 @@ Protocol := {
       foton therefore never shares an action key with an unconditional one, nor with the same step under
       other conditions.
 - **foton id** = `sha256(canon(Foton))`. Carried, non-covered FileRef fields (§6.1) MUST NOT change it.
-  For a `foton/v1` record (§6.6.1) the preimage is `{ statement: "v1", inputs, outputs, protocol }` with
-  `inputs` and `outputs` ordered by `path`, then by `hash`: their order is not part of the work, and the
-  version keeps a v1 record from ever sharing an id with a v0 record of the same work.
+  For a `foton/v1` record (§6.6.1), the one form written, the preimage is
+  `{ statement: "v1", inputs, outputs, protocol }` with `inputs` and `outputs` ordered by `path`, then by
+  `hash`: their order is not part of the work, and the version keeps a v1 record from ever sharing an id
+  with a `foton/v0` record of the same work. A `foton/v0` record's preimage has no `statement` member and
+  keeps its inputs and outputs in the order written (Annex D).
 
 ### 6.4 Potentials
 
@@ -359,27 +361,20 @@ the environment *fulfills* the spectrum (§10); acceptance as qualified is a sig
 ### 6.6 Wire form - foton as an in-toto Statement
 
 A foton travels as an in-toto Statement (`_type = "https://in-toto.io/Statement/v1"`) with
-`predicateType = "https://kton.dev/foton/v0"`:
+`predicateType = "https://kton.dev/foton/v1"`, in the canonical form of §6.6.1. **It is the one form a
+conforming writer writes.** `foton/v0`, the earlier form, is read and verified wherever a record of it
+exists, and never written (Annex D).
 
-```
-subject:            outputs            # [{ name, digest: {sha256}, uri? }]
-predicate.inputs:   [ {name, digest, uri?} ]   # materials / dependencies
-predicate.protocol: { kind, ref, descriptor? }
-predicate.specVersion?:  string        # the spec revision this was authored under (§16)
-```
-
-A `FileRef`'s `path` travels as `name` and its `hash` as `digest.sha256`. Of the CARRIED fields
-(§6.1) only `uri` is on the wire at 0.1, and it is a **list**; it appears on subjects and on inputs
-alike, and being non-covered it changes no identity. `id`, `mediaType` and `meta` are reserved and
-are not emitted. This listing is exhaustive: a field not named here is not part of the 0.1 wire form.
+A `FileRef`'s `path` travels as `name` and its `hash` as `digest.sha256`. No CARRIED field (§6.1) is on
+the wire: a location (`uri`) or an identity (`id`) travels beside the record as verification material
+(§8.1), and `mediaType` and `meta` are reserved and are not emitted.
 
 #### 6.6.1 The canonical form - `foton/v1`
 
-A v0 statement lets a producer vary what its id does not cover: the order of inputs and subjects,
-`uri`, `specVersion`, and the serialization itself. Each variation is a different signed payload for
-the same foton, and signatures are never merged across differing payloads (§8, §12), so two producers
-of the same work cannot co-sign it. `predicateType = "https://kton.dev/foton/v1"` leaves a producer
-nothing to vary:
+Signatures are never merged across differing payloads (§8, §12), so a form that lets a producer vary
+what its id does not cover - the order of inputs and subjects, a carried hint, a version stamp, the
+serialization itself - keeps two producers of the same work from co-signing it (as `foton/v0` does,
+Annex D). `predicateType = "https://kton.dev/foton/v1"` leaves a producer nothing to vary:
 
 **A v1 payload MUST be byte-identical to the canonical statement of the record it carries**, and a
 registry MUST refuse one that is not. The canonical statement is `canon(v)` (§5) of
@@ -412,9 +407,9 @@ which means in particular:
   it.
 
 The same work therefore yields the same foton id **and** the same payload whoever records it, with any
-tool, and a second producer's signature unions onto the record. A v0 record keeps its form, its id and
-its meaning; v0 and v1 records of the same work are two records (§6.3). The action key does not depend on
-the statement version.
+tool, and a second producer's signature unions onto the record. A `foton/v0` record (Annex D) keeps its
+form, its id and its meaning; v0 and v1 records of the same work are two records (§6.3). The action key
+does not depend on the statement version.
 
 The kernel records exactly **one** plankton predicate type - the foton. Signed statements *about*
 fotons are nekton claims (§7). A reproduction is stated as a nekton claim carrying its level
@@ -1015,11 +1010,11 @@ publication round-trip) are maintained as the conformance scenario suite.
 - Predicate types are versioned in their URI (`/v0`, `/v1`, …) - the breaking-change **contract**
   marker (it moves only on a breaking change, so all of `0.x` is `/v0`).
 - `foton/v1` (§6.6.1) is the canonical form of the same record type, not a new meaning: it differs from
-  `foton/v0` only in what a producer may vary on the wire, and therefore in its id. Both are admitted.
-- A `foton/v0` predicate MAY additionally carry **`specVersion`** - the exact spec revision it was authored
-  under (e.g. `"0.1"`) - as a **CARRIED, non-covered** field: it is signed and attested but excluded
-  from the foton id and action key (which project only inputs/outputs/protocol), so stamping it changes
-  no identity. This gives per-record traceability to the exact revision while the spec is pre-1.0.
+  `foton/v0` only in what a producer may vary on the wire, and therefore in its id. A writer writes
+  `foton/v1` only; a registry admits and verifies both (Annex D).
+- A `foton/v0` record MAY carry **`specVersion`** - the spec revision it was authored under (e.g.
+  `"0.1"`) - as a **CARRIED, non-covered** field: signed, but excluded from the foton id and action key.
+  `foton/v1` carries none: its predicateType is its version.
   A **claim** carries no equivalent: a claim id is the hash of its whole statement, so it has no carried
   region - claims are versioned by their `claim/v0` predicateType.
 - This specification is **0.1 (draft)**: shapes MAY change before 1.0. The stable invariants are:
@@ -1076,3 +1071,34 @@ It does answer §12 over a different binding: `plankton records --json --since N
 `nekton records --json --since N` return exactly the `sync(since)` document above on stdout. A server
 over HTTP is then a shell around that, which is what "the transport is not specified" means in
 practice.
+
+## Annex D *(normative)* - `foton/v0`, read and never written
+
+`foton/v0` is the form a foton was written in before `foton/v1` (§6.6.1). Records of it exist, signed,
+and keep their ids and their meaning, so a conforming kernel **reads and verifies** them. A conforming
+writer **MUST NOT** write one: every new record is `foton/v1`.
+
+A `foton/v0` record is an in-toto Statement with `predicateType = "https://kton.dev/foton/v0"`:
+
+```
+subject:            outputs            # [{ name, digest: {sha256}, uri? }]
+predicate.inputs:   [ {name, digest, uri?} ]   # materials / dependencies
+predicate.protocol: { kind, ref, descriptor? }
+predicate.specVersion?:  string        # the spec revision it was authored under (§16)
+```
+
+- Of the CARRIED fields (§6.1) only `uri` is on its wire, as a **list**, on subjects and inputs alike;
+  being non-covered it changes no identity. On a co-signed record it is the first producer's account
+  (§6.1).
+- Its id is `sha256(canon(Foton))` with inputs and outputs in the order written and no `statement`
+  member (§6.3). Its action key is the same as a `foton/v1` record of the same work.
+- Its payload is not checked against a canonical form: the order of inputs and subjects, `uri`,
+  `specVersion` and the serialization vary between producers, and a registry keeps the first payload it
+  holds for an id. This is why it is no longer written.
+- It cannot be conditional: a conforming kernel MUST reject a `foton/v0` statement that carries
+  `protocol.conditions` (§6.2).
+- It carries no material beside it: a reader MUST ignore `kton-env/v1` material on it (§6.5), and its
+  concrete environment, if recorded, is covered in its descriptor.
+- A `foton/v0` record cannot be turned into a `foton/v1` one without being signed again: the signature
+  covers the payload. Re-recording the same work as `foton/v1` gives a second record with the same
+  action key.

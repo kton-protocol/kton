@@ -52,8 +52,12 @@ func TestEnv_ReadOnlyWhereCarriedAndOnlyFromTheRecordsSigner(t *testing.T) {
 		t.Error("an empty envRef was signed")
 	}
 	// Where the concrete environment is covered - no class, or v0 - a carried one is not read.
-	for name, spec := range map[string]foton.Spec{"v1 without a class": work("v1", "b.txt"), "v0 with a class": withClass("")} {
-		r, rid, err := foton.SignWith(spec, k)
+	v0, v0id := v0Record(t, withClass(""), k)
+	for name, signed := range map[string]func() (core.Envelope, string, error){
+		"v1 without a class": func() (core.Envelope, string, error) { return foton.SignWith(work("v1", "b.txt"), k) },
+		"v0 with a class":    func() (core.Envelope, string, error) { return v0, v0id, nil },
+	} {
+		r, rid, err := signed()
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -121,6 +121,10 @@ Author + sign a foton from files that ALREADY EXIST: it hashes each \fB--in\fR/\
 and RECORDS the \fB--cmd\fR descriptor. It does not run \fB--cmd\fR. Repeat \fB--in\fR/\fB--out\fR
 for multiple files. Default output: foton.dsse.json.
 .br
+Both forms write \fBfoton/v1\fR, the canonical form (SPEC §6.6.1). \fBfoton/v0\fR records are read
+and verified, never written (SPEC Annex D); \fB--statement v0\fR, or a spec with \fB"statement": "v0"\fR,
+is refused.
+.br
 \fB--add\fR ingests the foton into the registry in the same step (the common "record it now" case);
 with \fB--add\fR and no \fB-o\fR, no intermediate file is written. \fB--registry \fID\fR picks the
 target registry (else \fBPLANKTON_DIR\fR, else ./plankton-data).
@@ -133,12 +137,11 @@ a docker image).
 .br
 \fB--env-ref\fR \fISTRING\fR (optional) names the exact environment that ran (an OCI digest, a nix
 path, a run-server id). Without \fB--environment\fR it is COVERED: it is the only statement of what
-ran, so it changes the foton id and the action key. With \fB--environment\fR on \fB--statement v1\fR
+ran, so it changes the foton id and the action key. With \fB--environment\fR
 it is CARRIED instead, as signed \fBkton-env/v1\fR material attached with \fB--add\fR: the class is
 what the record covers, so producers in different images of the class record one foton and co-sign it.
-On v0 it stays covered.
 .br
-\fB--condition\fR \fIKIND\fR[=\fIREF\fR] (repeatable, needs \fB--statement v1\fR) marks a
+\fB--condition\fR \fIKIND\fR[=\fIREF\fR] (repeatable) marks a
 CONDITIONAL foton: a step that read state no input pins (\fBdatabase\fR, \fBnetwork\fR,
 \fBclock\fR, ...). The conditions are COVERED, so it never shares an action key with the
 unconditional computation; it does not count toward \fBreproductions\fR, a normalizer that is

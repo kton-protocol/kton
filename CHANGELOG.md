@@ -18,6 +18,25 @@
   pages and help texts point to the cockpit commands; SPEC §13's informative note names the offline
   check. No record, id or verification rule changes.
 
+- **`foton/v1` is the one form written; `foton/v0` is read and verified, never written** (MH 18.12.,
+  option B). A v0 statement lets a producer vary what its id does not cover (input order, `uri`,
+  `specVersion`, serialization), so two producers of the same work sign different payloads and cannot
+  co-sign one record; plankton's default was v0 while other authors wrote v1, so the same run got two
+  ids. Now `plankton author` (both forms) and `foton.Spec` write v1 only: `--statement v0`, or a spec
+  with `"statement": "v0"`, is refused with a message (`--statement v1` is still accepted). A spec
+  carrying `uri` is refused in both forms (locators go beside the record, `--located … --add`).
+  Existing v0 records keep their ids and meaning and are admitted, verified and read as before. SPEC
+  §6.6 now describes v1 only; v0 moves to a new normative **Annex D** (read, never written); §6.3 and
+  §16 follow, and vocabulary.md names `foton/v1`. The two vote executors (`nekton-vote`,
+  `nekton-vote.jq`) no longer build and sign a v0 statement themselves: they hand a spec to
+  `plankton author`, so the record is the kernel's; `nekton-codec` drops its `foton` and `dsse-sign`
+  modes, and `--sign` takes a plankton or OpenSSH key. The two builds now agree on `protocol.ref`.
+  Exported for other authors (kton-cockpit's request): `foton.ScriptProtocol` (the descriptor of a
+  script step, with `--environment`/`--env-ref` handled as plankton does) and `claim.SeedSpec` (a
+  scope seed's spec, used by `nekton seed` and the registry's root seed). Tests that need v0 records
+  build them as read vectors; `conditional-merge` and `union-across-payloads` build their v0 records
+  outside plankton.
+
 - **SPEC says what the kernels do, where it contradicted itself** (comms-review's owner list,
   17.12.). No behavior changes; each point follows the reference. §7.2: the claim id is
   `sha256(canon(Statement))`, as §8.1, §16 and the code have it (it read `canon(Claim)`); `subject` is a
