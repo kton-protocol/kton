@@ -69,11 +69,11 @@ func TestEnvRefCoveredUnlessAClassIsDeclared(t *testing.T) {
 	}
 	imgA, imgB := "oci://r@sha256:"+strings.Repeat("a", 64), "oci://r@sha256:"+strings.Repeat("b", 64)
 
-	for _, stmt := range []string{"v0", "v1"} {
-		_, a := author("x-"+stmt, "a", imgA, "--statement", stmt)
-		_, b := author("x-"+stmt, "a", imgB, "--statement", stmt)
+	for name, flags := range map[string][]string{"by default": nil, "with --statement v1": {"--statement", "v1"}} {
+		_, a := author("x-"+name, "a", imgA, flags...)
+		_, b := author("x-"+name, "a", imgB, flags...)
 		if a == b {
-			t.Errorf("%s without a class: two envRefs share an action key", stmt)
+			t.Errorf("%s, without a class: two envRefs share an action key", name)
 		}
 	}
 	// A class must be a whole content hash: `sha256:` alone named none and moved the image out of the record.
@@ -89,10 +89,9 @@ func TestEnvRefCoveredUnlessAClassIsDeclared(t *testing.T) {
 		"--in", in, "--out", out, "--sign", filepath.Join(dir, "a.key"), "--add", "--registry", filepath.Join(dir, "m")}); err == nil {
 		t.Error("a blank --env-ref was accepted")
 	}
-	_, a0 := author("y", "a", imgA, "--environment", class)
-	_, b0 := author("y", "a", imgB, "--environment", class)
-	if a0 == b0 {
-		t.Error("v0 with a class: envRef is no longer covered; v0 has no place for carried material")
+	if err := run("author", []string{"--statement", "v0", "--environment", class, "--env-ref", imgA, "--cmd", "Rscript fit.R",
+		"--in", in, "--out", out, "--sign", filepath.Join(dir, "a.key"), "-o", filepath.Join(dir, "v0.json")}); err == nil {
+		t.Error("--statement v0 was written; foton/v0 is read only")
 	}
 
 	if err := run("author", []string{"--statement", "v1", "--environment", class, "--env-ref", imgA, "--cmd", "Rscript fit.R",

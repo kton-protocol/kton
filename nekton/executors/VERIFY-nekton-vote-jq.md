@@ -27,7 +27,8 @@ fourth ballot signed by `mallory` (not on the roster) carrying `by: <alice's key
 
 ## Key format: BOTH hex and PEM are accepted
 `--keys` reads the eligible voters' public keys. `nekton keygen` writes `<name>.pub` as **64 hex
-chars**; this executor's own key material is openssl **PEM** (README: `--sign key.pem`). The first
+chars**; this executor's own key material was then openssl **PEM** (`--sign key.pem`. Since plankton
+signs the tally, `--sign` takes a plankton or OpenSSH key). The first
 cut of the fix read PEM only, so a directory of `nekton keygen` keys made `openssl pkey` fail, the
 failure hashed the resulting empty output to the sha256 of the **empty string** (one plausible-looking
 keyid for every key), and `pipefail` then aborted the run with no diagnostic at all. Both encodings
@@ -45,13 +46,13 @@ emit **different foton ids**. Re-checked 2026-08-13 on one shared fixture:
    canonical build uses `nekton-codec canon-hash` (JCS). Same file, two ids
    (`fc90356f…` vs `2f241c24…`). Ballots are raw-hashed in both. *(New; supersedes the 2026-07-01
    "inputs[] ordering" entry, which was the same symptom read from the old output shape.)*
-2. **`protocol.ref` still differs** (`48a50c53…` vs `034d48ba…`), now only through descriptor key
-   order and whitespace - the earlier cause, a `nekton-vote` / `nekton-tally` tool-identifier split,
-   **is resolved**: both say `"tool":"nekton-vote"`.
+2. ~~**`protocol.ref` still differs**~~ - **resolved 2026-12-18**: both builds hand the record to
+   `plankton author`, which derives `protocol.ref` as `sha256(canon(descriptor))`, and both now give
+   `034d48ba…` on one fixture. (It differed, `48a50c53…`, through the descriptor's key order and
+   whitespace while the `.jq` build hashed its own bytes.)
 
 ## Recommended fix (defer to M1/M3 conformance work)
 - Decide **one** rule for pinning `motion`/`roster` - raw bytes or canon-hash - and apply it in both.
-- Freeze the descriptor's **byte layout** (key order) so `protocol.ref` agrees.
 - Regenerate the shipped reference vectors from the canonical implementation; add them to the frozen
   conformance vector set (fixed key).
 

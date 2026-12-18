@@ -46,7 +46,8 @@ usage:
           independent producers with 'plankton reproductions --trust-keys' (verified), or attest a reproduction
           with a nekton 'reproduces' claim — do NOT tweak --cmd to force a new id.
         --add ingests it directly (one step, no file); --registry D picks the store.
-        --statement v1 --condition KIND[=REF] (repeatable) marks a step that read what no input pins - a
+        It writes foton/v1, the one form written (foton/v0 records are read and verified, never written).
+        --condition KIND[=REF] (repeatable) marks a step that read what no input pins - a
           database, the network, the clock - as a CONDITIONAL foton: its own action key, never counted as a
           reproduction, never a spectrum fulfilment (SPEC §6.2). If you can hash it, make it an --in instead.
   plankton author <spec.json> <key.hex> <out.dsse>    author + sign a foton from a spec file
