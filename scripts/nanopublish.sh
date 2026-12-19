@@ -11,7 +11,7 @@
 #        Trusty URI + npx:hasPublicKey → a network-verifiable, permanent nanopublication.
 #
 # The DSSE/Ed25519 record stays the internal, Sigstore-aligned truth (verify with `nekton verify`,
-# witness with `kton anchor`); this is the permanent, log-independent projection for citation.
+# witness with `cockpit anchor`, kton-cockpit); this is the permanent, log-independent projection for citation.
 #
 # Requires: `nekton` on PATH; `java` + the nanopub-java jar (via --jar or $NANOPUB_JAR).
 set -euo pipefail
