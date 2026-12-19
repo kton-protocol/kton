@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **SPEC: five decisions from the editorial review** (MH 17.12., on kton's recommendations). §14
+  stays informative; its one requirement, that a projection is bound to its record by an explicit
+  provenance reference and never by hash, is now stated in §8.1, unchanged in substance. Annex A and
+  vocabulary.md: location is a FileRef's `uri` (§6.1) and `kton-locator/v1` material (§8.1), with DCAT
+  `dcat:downloadURL` as the standard to project them to (not emitted by the reference export yet); the
+  "located-at mechanism, §12" citation pointed to nothing. §3 defines store, registry (the index a
+  kernel keeps over a store), participant, source and reader; "consumer" is now "reader" throughout,
+  including the conformance wording "conforming reader". Confirmed unchanged: §1's scope list leaves
+  out §13 and §16; the vocabulary's examples link moves when the examples repository is public.
+
 - **The protocol repository opens no socket** (#103, #104; MH 17.12.). `kton anchor` (Rekor submit)
   and `kton fetch` (dereference a locator) need an address, and moved to kton-cockpit as `cockpit
   anchor` and `cockpit fetch` (kton-cockpit PR, with their tests and the guards `fetch` had: timeout,

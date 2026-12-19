@@ -32,7 +32,7 @@ A kton record is a signed statement over content hashes. Two records with the sa
 same identity; a record whose bytes were altered after signing does not verify; a reference to content
 that does not hash as claimed does not resolve. From these three properties everything else follows:
 lineage is a hash join, federation is a conflict-free union, and trust is a matter of *which keys a
-consumer chooses to believe* - never of a central authority. The protocol **documents; it never
+reader chooses to believe* - never of a central authority. The protocol **documents; it never
 executes**.
 
 ## 1 Scope
@@ -107,6 +107,14 @@ provider, and MUST NOT execute the protocols, normalizers, or tools that records
   layer, whether it ships as a library or behind a command-line tool. A *cockpit* (a tool that
   drives a kernel), an *executor* and an *aggregator* are not kernels.
 - **aggregator** - a discovery index over records; not a store and not a trust anchor (§12).
+- **store** - the records one party holds in one place, with what is attached to them. Every store
+  has a root (§7.4); there is no central store (§11).
+- **registry** - the index a kernel keeps over a store, by which it resolves records (§11).
+- **participant** - a party that holds a store and answers the §12 queries over it.
+- **source** - a store a reader reads from; resolution is relative to the sources read (§11).
+- **reader** - whoever reads records and decides what to believe: verifies signatures, applies a
+  trust policy and, where this document says so, refuses an ill-formed record (a *conforming
+  reader*). A reader is not a kernel.
 - **verification material** - external evidence *about* a record - who signed it, or that it existed
   by a given time - bound to the record by its content address and opaque to the kernel (§8.1).
 
@@ -202,7 +210,7 @@ endings). *(This is the requirement Scenario 1, "The Misunderstanding," tests.)*
 signatures: signatures are computed over literal payload bytes (§8), keeping the trust layer
 independent of canonicalization.
 
-5.6 **Hash binding.** Wherever a record references content by hash, a consumer that fetches bytes for
+5.6 **Hash binding.** Wherever a record references content by hash, a reader that fetches bytes for
 that hash MUST reject them if their SHA-256 does not equal the referenced hash. Trust the hash, not the
 host. *(Scenario 2 / Scenario 8.)*
 
@@ -225,10 +233,10 @@ FileRef := {
 
 - Identity and integrity derive from `hash`. `uri`, `id`, `mediaType`, and `meta` are **carried, not
   covered**: they are location/description hints and MUST NOT affect any identity computation (foton id
-  or action key). A consumer MUST verify fetched bytes against `hash` (§5.6).
+  or action key). A reader MUST verify fetched bytes against `hash` (§5.6).
 - **A co-signature attests the covered projection.** A co-signer signs the stored payload as it is, so
   any carried hints in those bytes (a `foton/v0` output's `uri`) are the first producer's account,
-  not the co-signer's; a consumer MUST NOT read them as something the co-signer stated.
+  not the co-signer's; a reader MUST NOT read them as something the co-signer stated.
 - **`meta` carries descriptions, and a description can be a measurement.** Whenever a `meta` member
   would hold a value needing more precision or range than an IEEE-754 double - an instrument reading,
   an exact decimal, a large identifier - it MUST be a JSON string, never a JSON number (§5.3). `meta`
@@ -352,10 +360,10 @@ the environment *fulfills* the spectrum (§10); acceptance as qualified is a sig
   it would contradict it. A reader MUST take a `kton-env/v1` statement only under a key that also signed
   the foton: it is that producer's account of its own run.
 - **A class is only a label until it is qualified.** Anyone can name class X and run in an image that
-  never fulfilled it. A consumer MUST NOT treat a result from another concrete environment of class X as
-  equivalent unless that environment carries a `qualifies-as` X claim under a key the consumer trusts;
+  never fulfilled it. A reader MUST NOT treat a result from another concrete environment of class X as
+  equivalent unless that environment carries a `qualifies-as` X claim under a key the reader trusts;
   otherwise it MUST treat the result as unqualified. Without this, reuse across environments reopens the
-  collision the covered pin closes. Like the L1 obligation in §9, this binds the consumer, and the
+  collision the covered pin closes. Like the L1 obligation in §9, this binds the reader, and the
   kernel cannot check it: it returns every candidate.
 
 ### 6.6 Wire form - foton as an in-toto Statement
@@ -376,8 +384,8 @@ what its id does not cover - the order of inputs and subjects, a carried hint, a
 serialization itself - keeps two producers of the same work from co-signing it (as `foton/v0` does,
 Annex D). `predicateType = "https://kton.dev/foton/v1"` leaves a producer nothing to vary:
 
-**A v1 payload MUST be byte-identical to the canonical statement of the record it carries**, and a
-registry MUST refuse one that is not. The canonical statement is `canon(v)` (§5) of
+**A v1 payload MUST be byte-identical to the canonical statement of the record it carries**, and one that
+is not MUST be refused on ingest. The canonical statement is `canon(v)` (§5) of
 
 ```
 { "_type": "https://in-toto.io/Statement/v1",
@@ -452,7 +460,7 @@ Claim := {
   a conforming kernel MUST reject it on ingest.
 - **`by` is a self-asserted label, not a proof of identity.** It is covered by the signature (so it
   cannot be altered after signing), but the kernel does *not* enforce that it matches the signing key -
-  the authoritative identity is the **keyid** (§8). A consumer that trusts a named identity MUST check
+  the authoritative identity is the **keyid** (§8). A reader that trusts a named identity MUST check
   the keyid, not `by`; a reader SHOULD present the proven keyid at least as prominently as `by`.
 - **`when` is the signer's clock, not a trusted time.** It is covered by the signature, and a
   conforming kernel checks only its form (RFC 3339) on ingest; that it is UTC, as the grammar asks,
@@ -533,7 +541,7 @@ nesting), never meaning.
   fork as a fact and MUST NOT reject either. A writer continues from the entry it appended itself, not
   from one that arrived by mirroring.
 - **What stays convention (not kernel):** the meaning of `responsible`, registration of a child in a
-  parent other than the store's root, and sealing rules are checked by consumers/aggregators, not the
+  parent other than the store's root, and sealing rules are checked by readers and aggregators, not the
   kernel.
 
 ### 7.5 Statement key - the same statement said again
@@ -556,7 +564,7 @@ statement without those fields:
 - An implementation that offers a lookup by statement key MUST compute it exactly as above: what counts
   as a repeat must not depend on the implementation. The frozen vectors are in the reference's
   `nekton/reference/testdata/statement-key-vectors.json`.
-- **A consumer obligation.** A writer that skips saying a statement because an equal one is held MUST
+- **A reader obligation.** A writer that skips saying a statement because an equal one is held MUST
   skip only when the held claim is still in force by the writer's own replacement rule (what is in
   force is the reader's verdict, not the kernel's). Saying `c` again after it was replaced by `c'` is a
   revert, not a repeat. Its key equals the replaced claim's, because `replaces` is out of the key; a
@@ -583,7 +591,7 @@ PAE = "DSSEv1 " + len(payloadType) + " " + payloadType + " " + len(payload) + " 
   two payloads that differ only in serialization have one id.
 - **A signature belongs to its payload bytes.** An envelope MAY gather several signatures, all over its
   one payload. Signatures are never merged across differing payload bytes, even when the payloads
-  share an id: a registry keeps the envelope it holds and attaches no signature over other bytes to it;
+  share an id: a store keeps the envelope it holds and attaches no signature over other bytes to it;
   which variant it holds then depends on ingest order (a known limitation).
 - Signatures are computed over `PAE`. Default algorithm **Ed25519**; an implementation MAY support
   ECDSA/RSA.
@@ -600,7 +608,7 @@ PAE = "DSSEv1 " + len(payloadType) + " " + payloadType + " " + len(payload) + " 
   in a browser, a smartcard or an HSM never hands the kernel a private key at all. It does **not** verify
   signatures on **ingest**: the wire carries a `keyid`, not the key, so ingest cannot check a signature:
   it rejects *unsigned* claims (§7.2) but stores signed ones unverified. Trust is conferred only by an
-  explicit `verify` against a key the consumer chooses (trust policy, below). An index / `show` entry
+  explicit `verify` against a key the reader chooses (trust policy, below). An index / `show` entry
   therefore means "a claim signed by *some* key exists," not "verified" - mirroring ≠ confirming.
 - **Tamper-evidence (Scenario 2).** A signature that does not verify against the presented payload bytes
   MUST be reported as invalid. An implementation SHOULD distinguish *wrong key* (the signer's key was
@@ -616,7 +624,7 @@ PAE = "DSSEv1 " + len(payloadType) + " " + payloadType + " " + len(payload) + " 
   the record, not on the signer. (`by` remains a required field; anonymity lives in the *key*, not in
   omitting the label.)
 - **Trust policy** - *which* keys/identities count, for which predicates/contexts - is *out* of the
-  kernel (a cockpit/consumer concern).
+  kernel (a cockpit/reader concern).
 
 ### 8.1 Attached verification material
 
@@ -647,11 +655,11 @@ VerificationMaterial := { subject:   "sha256:<hex>",
   - For a **foton**, `fotonId = sha256(canon(Foton))` over the covered projection, which is **not** the
     payload digest. A scheme signing the payload therefore commits to the Statement that *derives*
     this foton id, one canonicalization away. That is still a binding a verifier can check with no
-    outside information, but it is a **derivation**, not an identity, and a consumer that compares
+    outside information, but it is a **derivation**, not an identity, and a reader that compares
     digests without performing it will find they differ.
 - **The kernel MUST NOT interpret or verify `material`.** This is the §8 posture exactly: stored is not
   verified. A kernel carries verification material as opaque bytes; evaluating it - and deciding which
-  issuers, trust lists or identities count - is a consumer concern, like trust policy.
+  issuers, trust lists or identities count - is a reader concern, like trust policy.
 
   This holds on **both** paths, and the read path is the one that surprises people: a kernel does not
   verify material when it stores it, and does not verify it when it hands it back. **Presence is not
@@ -662,12 +670,12 @@ VerificationMaterial := { subject:   "sha256:<hex>",
 
   A consequence for implementers: **a kernel's own output MUST NOT carry a field that reads as a
   verification verdict** - a `verified` flag on a listed material, however it is spelled. The kernel
-  has no verdict to report, and a constant one is worse than none: a consumer reads `false` as
-  *checked and failed* when the truth is *nobody looked*. Emit the four fields above. A consumer that
+  has no verdict to report, and a constant one is worse than none: a reader reads `false` as
+  *checked and failed* when the truth is *nobody looked*. Emit the four fields above. A reader that
   does evaluate the evidence SHOULD report in its own vocabulary, distinguishing at least *verified
   here* (naming who checked), *carried* (nobody here evaluated it), and *failed*.
 - **Presence, absence, or invalidity MUST NOT affect the record's validity or resolvability** (§11).
-  Verification material is evidence *about* a record, never a precondition of it. A registry that
+  Verification material is evidence *about* a record, never a precondition of it. A kernel that
   cannot read a material MUST still resolve the record.
 - **Several are permitted per record**, and they answer different questions: an identity witness
   (*who stands behind this*), a time witness (*that it existed by then*), and a legally qualified
@@ -701,10 +709,13 @@ foton, and only on a `foton/v1` record that declares an environment class (§6.5
 
 **Document-rendered signature forms (e.g. PAdES / signed PDFs) are out of scope.** They sign a
 *rendered* representation of a record, and the relationship between that rendering and the canonical
-bytes is not content-addressed - a second representation free to drift from the first. §14 already
-draws this line for publication projections and requires an explicit provenance reference rather than
-assumed hash equality. A signed document is therefore a §14 projection, and its signature stands over
-the projection, not over the record.
+bytes is not content-addressed - a second representation free to drift from the first. A signed
+document is therefore a projection (§14), and its signature stands over the projection, not over the
+record.
+
+**A projection is bound to its record by reference, not by hash.** A publication projection (§14) or a
+signed document MUST carry an explicit provenance reference to the record's id (in RDF, for example
+`prov:wasDerivedFrom` to its content IRI); its own hash or signature is not the record's.
 
 ## 9 Reproduction and normalization
 
@@ -718,14 +729,14 @@ recorded as a foton of its own.
   normalizer; **L2** within a declared numeric tolerance.
 - **A reproduction claim MUST carry its level and its normalization.** A claim asserting that a result
   reproduces another, without stating the comparison level (and, for L1, the normalizer potential it was
-  compared under), is **ill-formed** and a conforming consumer MUST reject it as such. "Reproduced"
+  compared under), is **ill-formed** and a conforming reader MUST reject it as such. "Reproduced"
   alone is not a well-formed statement. This is a **reader rule**: the kernel carries the claim
   unchanged and does not check its fields (§7; §15, note under item 6). *(Scenario 6.)*
 - Normalization is itself a **potential** (§6.4) applied by an external executor and recorded as a linked
   foton; the normalized output is referenced by hash. A normalizer used to qualify other tools MUST
-  itself be qualified at L0 (byte-exact re-run) before its outputs are trusted. This is a **consumer
+  itself be qualified at L0 (byte-exact re-run) before its outputs are trusted. This is a **reader
   obligation**: the kernel renders the mechanical L1 match but does not gate on the normalizer's own
-  qualification, so a conforming consumer MUST establish it (e.g. ≥2 verified producers of the
+  qualification, so a conforming reader MUST establish it (e.g. ≥2 verified producers of the
   normalizer's output, or a spectrum) before relying on an L1 result. The reference `plankton reproduces
   --via` surfaces this obligation on every L1 result.
 - A normalizer that declares an environment class is pinned by that class, and its concrete environment
@@ -778,13 +789,14 @@ string; `spectrum check` does not read them.
 
 ## 11 Registry, resolution, and completeness
 
-A registry is a self-hosted collection of records. There is no central registry.
+A store is a self-hosted collection of records; its **registry** is the index a kernel keeps over it
+to resolve them. There is no central store.
 
 - **Lineage** of a file hash `H` is the visible foton(s) whose `subject` contains `H`, resolved over the
-  **union of accessible registries**. A hash with no visible producer is a lineage root.
+  **union of accessible stores**. A hash with no visible producer is a lineage root.
 - **Subject resolution** for claims (including claims-about-claims) resolves the same way.
 - **Conditional fotons stay visible as such.** `by-action-key` returns a conditional foton (§6.2) like any
-  other, **marked as conditional**; the consumer decides. Downstream fotons are ordinary (their inputs
+  other, **marked as conditional**; the reader decides. Downstream fotons are ordinary (their inputs
   are pinned by hash), but every answer that makes a reproducibility statement over a lineage - lineage,
   the number of distinct producers (§9), spectrum fulfillment (§10) - MUST show that the lineage depends
   on a conditional foton.
@@ -952,9 +964,9 @@ by itself proof that the tree root was authenticated.)*
 A nekton claim MAY be **projected** into an external publication format (e.g. a nanopublication,
 RSA-signed with a Trusty URI) for durable, network-discoverable publication. Such a projection is
 "the same but different": the projection's content hash (a Trusty-URI hash over normalized RDF)
-legitimately differs from the claim's multihash id, **by design**. The binding between the two MUST be
+legitimately differs from the claim's multihash id, **by design**. The binding between the two is
 an **explicit provenance reference** (the projection carries a back-reference to the source claim id),
-not an assumption of hash equality. The way back from a projection to the authoritative claim is via
+not an assumption of hash equality; §8.1 states the requirement. The way back from a projection to the authoritative claim is via
 that reference. In the reference implementation, `nekton export --nanopub` renders this projection with
 a *pre-Trusty* namespace (the source claim id stands in for the not-yet-minted Trusty URI), and
 `nekton nanopublish` RSA-signs the normalized RDF per the nanopublication convention and mints its
@@ -990,7 +1002,7 @@ A conforming implementation MUST:
 6. refuse partial spectrum fulfillment (§10);
 
    *A conforming **kernel** does not refuse an ill-formed reproduction claim. §9 assigns that to a
-   conforming **consumer**, and §7 forbids the kernel from doing it: predicates are opaque
+   conforming **reader**, and §7 forbids the kernel from doing it: predicates are opaque
    identifiers, and a kernel that rejected a `reproduces` claim for lacking a level would have to
    know what `reproduces` means - which is exactly the vocabulary knowledge §7 says it MUST NOT
    require. The kernel's duty is to carry and index the claim faithfully; the duty to refuse it is
@@ -1021,15 +1033,16 @@ publication round-trip) are maintained as the conformance scenario suite.
   records are content-addressed and DSSE-signed; identity excludes carried (non-covered) fields;
   plankton records results and nekton records attestations; the plankton kernel depends on nothing
   of nekton, while records reference each other by hash - a claim names the result it is about, and a
-  foton may take any file, a claim or a nekton file included, as an input; the kernel documents and never executes; and trust is a consumer policy over
+  foton may take any file, a claim or a nekton file included, as an input; the kernel documents and never executes; and trust is a reader policy over
   keys, not a property of the kernel.
 
 ## Annex A *(informative)* - reuse of established standards
 
 Structure/envelope: in-toto Attestation + DSSE. Hashing/addressing: SHA-256 + multihash. Lineage/agent:
 W3C **PROV-O**; authoring/versioning provenance: **PAV** (`pav:createdBy`, `pav:authoredBy`).
-Location/retrieval (the
-`located-at` mechanism, §12): **DCAT** (`dcat:downloadURL`). Equivalence/hierarchy: **OWL/SKOS**.
+Location/retrieval (a FileRef's
+`uri`, §6.1, and `kton-locator/v1` material, §8.1): **DCAT** (`dcat:downloadURL`) is the standard to
+project them to; the reference export does not emit it yet. Equivalence/hierarchy: **OWL/SKOS**.
 Licensing identifiers: SPDX. Publication: nanopublication / Trusty URI (§14). Domain vocabularies
 used by *examples* (not the protocol) - EDAM/SWO/STATO/OBI, Cell Ontology, HGNC, SEPIO/micropublication
 for evidence - are application vocabulary, not normative kton terms. The full reuse ↔ native mapping is
