@@ -136,6 +136,15 @@ func spectrumDefine(args []string) error {
 	if norm != "" {
 		s.Normalizer = norm
 	}
+	// A name given twice in one command would leave only the second (silently); a file that already
+	// names a member twice cannot be checked by name. Both are refused, not repaired (SPEC §10).
+	if dup := spectrum.DuplicateMember(members); dup != "" {
+		return fmt.Errorf("--member %s is given twice; a spectrum names each member once", dup)
+	}
+	if dup := spectrum.DuplicateMember(s.Members); dup != "" {
+		return fmt.Errorf("%s names member %q twice; a candidate is matched by name, so the file cannot be "+
+			"extended until one is renamed or removed (SPEC §10)", out, dup)
+	}
 	for _, m := range members {
 		replaced := false
 		for i := range s.Members {

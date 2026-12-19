@@ -365,9 +365,10 @@ the concrete environment travels as described in the second part.)
 A concrete environment is bound to an env-spectrum by a nekton `qualifies-as` claim (§7.2): mechanically
 the environment *fulfills* the spectrum (§10); acceptance as qualified is a signed claim on top.
 
-- **A reader MUST ignore `kton-env/v1` material on a record that declares no environment class or is not
-  `foton/v1`.** There the concrete environment is covered, in the signed record, and a carried account of
-  it would contradict it. A reader MUST take a `kton-env/v1` statement only under a key that also signed
+- **A reader MUST ignore `kton-env/v1` material on a record that declares no environment class, is not
+  `foton/v1`, or covers a concrete environment in its descriptor (`envRef`).** There the concrete
+  environment is covered, in the signed record, and a carried account of it would contradict it. An
+  authoring tool MUST NOT write both for one record. A reader MUST take a `kton-env/v1` statement only under a key that also signed
   the foton: it is that producer's account of its own run.
 - **A class is only a label until it is qualified.** Anyone can name class X and run in an image that
   never fulfilled it. A reader MUST NOT treat a result from another concrete environment of class X as
@@ -1035,7 +1036,7 @@ publication round-trip) are maintained as the conformance scenario suite.
   marker (it moves only on a breaking change, so all of `0.x` is `/v0`).
 - `foton/v1` (§6.6.1) is the canonical form of the same record type, not a new meaning: it differs from
   `foton/v0` only in what a producer may vary on the wire, and therefore in its id. A writer writes
-  `foton/v1` only; a registry admits and verifies both (Annex D).
+  `foton/v1` only; a kernel admits and verifies both (Annex D).
 - A `foton/v0` record MAY carry **`specVersion`** - the spec revision it was authored under (e.g.
   `"0.1"`) - as a **CARRIED, non-covered** field: signed, but excluded from the foton id and action key.
   `foton/v1` carries none: its predicateType is its version.
@@ -1119,7 +1120,7 @@ predicate.specVersion?:  string        # the spec revision it was authored under
 - Its id is `sha256(canon(Foton))` with inputs and outputs in the order written and no `statement`
   member (§6.3). Its action key is the same as a `foton/v1` record of the same work.
 - Its payload is not checked against a canonical form: the order of inputs and subjects, `uri`,
-  `specVersion` and the serialization vary between producers, and a registry keeps the first payload it
+  `specVersion` and the serialization vary between producers, and a store keeps the first payload it
   holds for an id. This is why it is no longer written.
 - It cannot be conditional: a conforming kernel MUST reject a `foton/v0` statement that carries
   `protocol.conditions` (§6.2).
