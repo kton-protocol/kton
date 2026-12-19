@@ -6,12 +6,15 @@ into a kernel package; delete `kton` and each operation is still runnable direct
 
 ## Why it exists - the clean-kernel boundary
 
-The kernels must stay minimal enough to compile to **WebAssembly**: no `net/http`, no ports.
-So everything that opens a socket or reaches the network is kept *out* of them and lives here:
+The kernels must stay minimal enough to compile to **WebAssembly**: no `net/http`, no ports. Since
+#103 this folder opens no socket either - nothing in this repository does (#104,
+`scripts/check-no-network.sh`):
 
-- **transparency-log anchoring** - Rekor (`anchor`), via the `sigstore/` package;
-- **locator dereferencing** - `fetch`: resolve content over HTTP(S) via signed `located-at` claims,
-  verify the bytes against their hash, and pin them.
+- **transparency-log anchoring** (Rekor) and **locator dereferencing** need an address and moved to
+  kton-cockpit: `cockpit anchor`, `cockpit fetch`;
+- what needs no address stays: the `sigstore/` package builds a Rekor request body, reads its answer
+  and checks a carried entry offline (VerifyBinds, VerifySET, VerifyInclusion), for whichever cockpit
+  does the transport.
 
 Network **federation** is in neither: `serve` went in #83 and the HTTP federation client in #101 -
 the latter had no caller anywhere. §12 fixes the queries and the wire form and leaves the transport
@@ -38,7 +41,6 @@ CI enforces all of this - see `../scripts/check-import-direction.sh`.
 ```
 kton mirror plankton <peer> [--pin]      pull+persist a peer plankton registry (URL or local dir)
 kton mirror nekton   <peer>              pull+persist a peer nekton   registry (URL or local dir)
-kton anchor <envelope.dsse.json> <pubkey.hex>   anchor a signed record in Rekor
 kton pin    <file>                       pin a file's bytes into the plankton blob store
 kton blob   <sha256:...>                 is this content pinned locally?
 

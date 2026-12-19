@@ -67,10 +67,10 @@ Because fotons/files/attestations are **immutable and content-addressed**:
 
   That is a description of deployments, not of anything this repository ships. The reference
   implementation has **no federation client and no server**: `kton serve` went in #83 and the HTTP
-  federation client went in #101. The kernels open **no socket at all**, inbound or outbound, and
-  `scripts/check-import-direction.sh` fails the build if that changes; the cockpit still makes
-  outbound requests, but only from two files on record (`kton fetch` dereferencing a locator, and
-  Rekor anchoring) - never to federate. What federates is `plankton mirror` / `nekton mirror`, which
+  federation client went in #101. Nothing in this repository opens a socket, inbound or outbound,
+  and `scripts/check-no-network.sh` fails the build if that changes (#104). Dereferencing a locator
+  and anchoring in Rekor need an address and are kton-cockpit's (`cockpit fetch`, `cockpit anchor`,
+  #103) - neither federates. What federates is `plankton mirror` / `nekton mirror`, which
   overlay a peer registry **on the local filesystem** by hash: federation as a data operation, with
   no transport in it at all. The §12 queries are
   normative, the transport is not (SPEC Annex C), and a listening socket brings authentication,

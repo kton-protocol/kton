@@ -12,6 +12,22 @@
   including the conformance wording "conforming reader". Confirmed unchanged: §1's scope list leaves
   out §13 and §16; the vocabulary's examples link moves when the examples repository is public.
 
+- **The protocol repository opens no socket** (#103, #104; MH 17.12.). `kton anchor` (Rekor submit)
+  and `kton fetch` (dereference a locator) need an address, and moved to kton-cockpit as `cockpit
+  anchor` and `cockpit fetch` (kton-cockpit PR, with their tests and the guards `fetch` had: timeout,
+  destination check on the URL and every redirect, size cap, `--trust-keys`, `file://` only with
+  `--allow-local`). What needs no address stays: `kton.dev/kton/sigstore` keeps the offline half -
+  `VerifyBinds`, `VerifySET`, `VerifyInclusion`, the verifier PEM - and gains `ProposedEntry` (the
+  request body), `ParseEntries` (a log's answer) and `ParseRekorPublicKey`, so a cockpit only moves
+  bytes; `Anchor`, `GetByUUID`, `PublicKey`, `DefaultRekorURL` and the Fulcio stub went with the
+  transport. New `scripts/check-no-network.sh`, in CI: no Go file here imports `net`, `net/*` or
+  `crypto/tls`, and a third-party package that does must be on record with its reason (one is: the
+  OpenSSH key-format oracle's `golang.org/x/crypto/ssh`, which dials nothing). `--self-test` shows it
+  fails on a planted import and passes on the tree; on the previous main it fails on `fetch.go` and
+  `rekor.go`. `check-import-direction.sh` drops its list of the cockpit's network files. Docs, man
+  pages and help texts point to the cockpit commands; SPEC §13's informative note names the offline
+  check. No record, id or verification rule changes.
+
 - **`foton/v1` is the one form written; `foton/v0` is read and verified, never written** (MH 18.12.,
   option B). A v0 statement lets a producer vary what its id does not cover (input order, `uri`,
   `specVersion`, serialization), so two producers of the same work sign different payloads and cannot

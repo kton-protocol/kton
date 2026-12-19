@@ -29,7 +29,7 @@ the seed genesis and the chain link.
 > Ed25519 is not the npx-conventional RSA. So the renderer does **not** emit `npx:hasSignature`; it
 > carries the DSSE attestation as nekton provenance (`nk:signedAs "in-toto/DSSE"`, `nk:keyid`,
 > `nk:dsseSignature`) and lets **content-addressing** (the claim id, linked by `prov:wasDerivedFrom`) carry integrity. A
-> nekton-aware consumer verifies via `nekton verify`; a Rekor anchor (`kton anchor`) is our
+> nekton-aware consumer verifies via `nekton verify`; a Rekor anchor (`cockpit anchor`, kton-cockpit) is our
 > network-trust witness, the Sigstore-world parallel to the nanopub network. To emit a
 > **network-verifiable** nanopublication one must **re-sign over the canonical RDF (RSA) at this export
 > edge** - `nekton nanopublish` does that step.
