@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **A spectrum names each member once, and carried env material beside a covered `envRef` is not read.**
+  kton-review (18.12.) reproduced two results from a spectrum naming one member twice: `t:A,t:B`
+  reported 1/2 and `t:A,t:A` reported 2/2, one result counted twice. `spectrum.Check` now refuses a
+  repeated name (new `spectrum.DuplicateMember`). `plankton spectrum define` refuses a name given twice
+  in one command and will not extend a manifest that already has one (extending by an existing name
+  still replaces that member). `foton.ReadEnv` refuses `kton-env/v1` material on a record whose
+  descriptor covers `envRef` (raised by kton-web via kton-cockpit). SPEC §6.5 adds that case to the
+  reader rule and says an authoring tool MUST NOT write both (plankton never did). Wording (kton-review
+  on #378): Annex D says a store keeps the first payload, §16 that a kernel admits both.
+
 - **A file's persistent identity travels as locator material** (#220, K4; MH 17.12.). SPEC §6.1 no
   longer reserves `FileRef.id`: it names a file version by an identity that is neither a location nor
   its content (a DOI, a Software Heritage id, an entity and version in a versioned store), in the form

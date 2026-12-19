@@ -73,3 +73,49 @@ func TestSpectrumDefinePreservesAManifestItCannotRead(t *testing.T) {
 		}
 	})
 }
+
+// define refuses a member name given twice in one command (the second would silently win), and will
+// not extend a manifest that already names a member twice; extending by an existing name still
+// replaces that member, as before.
+func TestSpectrumDefineRefusesARepeatedMemberName(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "tool.spectrum.json")
+	a := "sha256:" + strings.Repeat("a", 64)
+	b := "sha256:" + strings.Repeat("b", 64)
+	for name, ms := range map[string][]string{"t:A,t:B": {"t=" + a, "t=" + b}, "t:A,t:A": {"t=" + a, "t=" + a}} {
+		args := []string{"define", "--id", "tool", "-o", out}
+		for _, m := range ms {
+			args = append(args, "--member", m)
+		}
+		if err := run("spectrum", args); err == nil || !strings.Contains(err.Error(), "given twice") {
+			t.Errorf("%s: want a refusal, got %v", name, err)
+		}
+		if _, err := os.Stat(out); err == nil {
+			t.Fatalf("%s: a refused define wrote %s", name, out)
+		}
+	}
+
+	// Extending by an existing name replaces it (unchanged behaviour).
+	if err := run("spectrum", []string{"define", "--id", "tool", "-o", out, "--member", "t=" + a}); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("spectrum", []string{"define", "--id", "tool", "-o", out, "--member", "t=" + b}); err != nil {
+		t.Fatalf("replacing a member by name: %v", err)
+	}
+	got, _ := os.ReadFile(out)
+	if strings.Count(string(got), `"name"`) != 1 || !strings.Contains(string(got), b) {
+		t.Fatalf("want one member t=%s, got %s", b, got)
+	}
+
+	// A hand-edited manifest with a repeated name is not extended.
+	dup := `{"spectrum":"tool","members":[{"name":"t","output":"` + a + `"},{"name":"t","output":"` + b + `"}]}`
+	if err := os.WriteFile(out, []byte(dup), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("spectrum", []string{"define", "--id", "tool", "-o", out, "--member", "u=" + a}); err == nil || !strings.Contains(err.Error(), `names member "t" twice`) {
+		t.Errorf("extending a manifest with a repeated name: want a refusal, got %v", err)
+	}
+	if got, _ := os.ReadFile(out); string(got) != dup {
+		t.Errorf("the refused manifest was changed: %s", got)
+	}
+}

@@ -197,3 +197,43 @@ func TestNormalizerToEmptyIsNotFulfilment(t *testing.T) {
 		t.Errorf("got %+v, outcome %s; want c normalized-empty, 1 fulfilled, failed", res.Members, res.Outcome())
 	}
 }
+
+// A candidate names its member, so two members of one name cannot both be checked. kton-review
+// 18.12. reproduced both shapes on main: t:A,t:B reported 1/2 (one member checked against the other's
+// candidate), and t:A,t:A reported 2/2 - one result counted twice. Check refuses both.
+func TestCheckRefusesARepeatedMemberName(t *testing.T) {
+	r, _ := fixture(t)
+	for name, outs := range map[string][]string{
+		"t:A,t:B": {"a", "b"},
+		"t:A,t:A": {"a", "a"},
+	} {
+		s := Spectrum{Spectrum: "tool"}
+		for _, o := range outs {
+			s.Members = append(s.Members, Member{Name: "t", Output: h(o)})
+		}
+		res, err := Check(r, s, map[string]string{"t": h("a")})
+		if err == nil || !strings.Contains(err.Error(), `names member "t" twice`) {
+			t.Errorf("%s: want a refusal naming the repeated member, got %v (result %d/%d)", name, err, res.Fulfilled, len(res.Members))
+		}
+	}
+}
+
+func TestDuplicateMember(t *testing.T) {
+	m := func(names ...string) []Member {
+		var ms []Member
+		for _, n := range names {
+			ms = append(ms, Member{Name: n, Output: h(n)})
+		}
+		return ms
+	}
+	for _, c := range []struct {
+		ms   []Member
+		want string
+	}{
+		{nil, ""}, {m("a"), ""}, {m("a", "b"), ""}, {m("a", "b", "a"), "a"}, {m("a", "b", "b", "a"), "b"},
+	} {
+		if got := DuplicateMember(c.ms); got != c.want {
+			t.Errorf("DuplicateMember(%v) = %q, want %q", c.ms, got, c.want)
+		}
+	}
+}

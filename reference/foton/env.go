@@ -108,6 +108,13 @@ func ReadEnv(scheme, material string, record core.Envelope, keys []ed25519.Publi
 		return nil, fmt.Errorf("env material on a record that is not foton/v1 with an environment class; " +
 			"its concrete environment is covered in the record, and readers MUST ignore a carried one (SPEC §6.5)")
 	}
+	// A record that covers its concrete environment (descriptor.envRef) has said what ran, inside the
+	// signed bytes; carried material beside it would be a second, uncovered account that can disagree.
+	// plankton never writes both; a reader refuses the carried one (SPEC §6.5, kton-web via kton-cockpit).
+	if covered, ok := f.Protocol.Descriptor["envRef"]; ok {
+		return nil, fmt.Errorf("env material on a record whose descriptor covers envRef %v; the covered environment "+
+			"is the record's account, and readers MUST ignore a carried one (SPEC §6.5)", covered)
+	}
 	raw, err := base64.StdEncoding.DecodeString(material)
 	if err != nil {
 		return nil, fmt.Errorf("env material: %w", err)
