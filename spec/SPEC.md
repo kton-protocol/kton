@@ -224,7 +224,7 @@ A reference to a file. The protocol stores **no bytes**.
 FileRef := {
   hash?:      ContentHash,   # present = BOUND; ABSENT = an unbound slot (§6.4), keyed by `path`
   path?:      string,        # RELATIVE path within the foton work tree, e.g. "raw/data.csv"
-  id?:        string,        # OPTIONAL persistent/local identity      (reserved at 0.1 - see below)
+  id?:        string,        # OPTIONAL persistent identity, `<scheme>:<value>` (locator material, §8.1)
   uri?:       [ string ],    # OPTIONAL location hints (carried, not covered)
   mediaType?: string,        #                                         (reserved at 0.1 - see below)
   meta?:      object         #                                         (reserved at 0.1 - see below)
@@ -242,12 +242,22 @@ FileRef := {
   an exact decimal, a large identifier - it MUST be a JSON string, never a JSON number (§5.3). `meta`
   is non-covered, so no identity protects it from a lossy round-trip; the string form is the only
   thing that does.
-- **Wire transport at 0.1.** Of the carried fields, only `uri` is emitted onto the wire (§6.6) and
-  round-tripped by a conforming implementation at 0.1. `id`, `mediaType`, and `meta` are **reserved**:
-  defined for forward compatibility but not yet emitted or parsed, and a conforming implementation MAY
-  ignore them. (The reference `FileRef` type declares `id`/`mediaType` and omits `meta` accordingly.)
-  Transporting them is a later-revision addition; because they are non-covered, adding them will not
-  change any existing foton id or action key.
+- **`id` names a file version by an identity that is neither a location nor its content**: a DOI, a
+  Software Heritage id, an entity and version in a versioned repository. Its form is `<scheme>:<value>`:
+  a scheme as RFC 3986 §3.1 spells one, a colon, and a non-empty value without whitespace. It is opaque
+  to the kernel, which keeps and returns it and never resolves it; schemes are free-form, and
+  `vocabulary.md` §5 lists known ones informatively. Fetched bytes are verified against `hash`, never
+  against `id`. `id` MUST NOT carry how a computation is wired ("this input is output `b.txt` of step
+  A"): that is part of the computation's identity and is covered in the potential's descriptor (§6.4),
+  which `id` by definition is not.
+- **Wire transport.** `uri` travels in `kton-locator/v1` material (§8.1); a `foton/v0` record (Annex D)
+  carries it on its wire, round-tripped. `id` travels
+  only in `kton-locator/v1` material beside a record (§8.1), signed by whoever states it, and never in a
+  foton record: a `foton/v1` record MUST NOT carry it (§6.6.1), and a `foton/v0` reader MAY ignore one.
+  `mediaType` and `meta` are **reserved**: defined for forward compatibility but not yet emitted or
+  parsed, and a conforming implementation MAY ignore them. (The reference `FileRef` type declares
+  `id`/`mediaType` and omits `meta` accordingly.) Transporting them is a later-revision addition;
+  because they are non-covered, adding them will not change any existing foton id or action key.
 - `path` is **structural** - tools depend on layout - and is part of foton identity and the action key
   (§6.3). Absolute paths and the execution sandbox root are incidental and MUST NOT be recorded.
 - A FileRef with no `hash` (path only) is an **unbound slot** (§6.4).
@@ -400,8 +410,8 @@ which means in particular:
 - `subject` and `predicate.inputs` are ordered by `name`, then by `digest.sha256`, comparing the
   **bytes of the UTF-8 encoding** (not UTF-16 code units, as §5 orders object keys: the two differ for
   names outside the Basic Multilingual Plane);
-- no subject or input carries `uri`; locators travel beside the record as verification material,
-  scheme `kton-locator/v1` (§8.1), one signed statement per producer;
+- no subject or input carries `uri` or `id`; locators and identities travel beside the record as
+  verification material, scheme `kton-locator/v1` (§8.1), one signed statement per producer;
 - `predicate` holds exactly `inputs` and `protocol` (no `specVersion`: the predicateType is the version);
 - a protocol without a descriptor **leaves the member out**; `"descriptor": null` is a different payload;
 - `conditions` (§6.2) is present only on a conditional foton, in its canonical form; `[]` is refused;
@@ -693,14 +703,16 @@ Initial scheme tokens (the list is open; registration is out of scope for 0.1):
 | `cms-detached` | `application/pkcs7-signature` | who (X.509: organization PKI, smartcard, detached CAdES) |
 | `jades` | `application/jose+json` | who (the eIDAS JSON signature form) |
 | `pgp-detached` | `application/pgp-signature` | who |
-| `kton-locator/v1` | `application/vnd.dsse.envelope.v1+json` | where (the producer's own locators for a `foton/v1` record, §6.6.1) |
+| `kton-locator/v1` | `application/vnd.dsse.envelope.v1+json` | where, or under which identity (the producer's own locators for a `foton/v1` record, §6.6.1) |
 | `kton-env/v1` | `application/vnd.dsse.envelope.v1+json` | in what (the producer's concrete environment for a `foton/v1` record with a class, §6.5) |
 
 `kton-locator/v1` is a DSSE envelope over an in-toto Statement with `predicateType =
-"https://kton.dev/locator/v1"`, `predicate = { foton: <foton id> }` and one subject per located file
-(`name` = path, `digest`, `uri`), ordered by path. A reader MUST accept a locator only for a file the
-foton actually has at that path with that hash, and only under a key it trusts; the kernel stores and
-federates it like any material and does not read it.
+"https://kton.dev/locator/v1"`, `predicate = { foton: <foton id> }` and one subject per located file,
+`{ name: path, digest, uri?: [ string ], id?: string }` with at least one of `uri` and `id` (§6.1),
+ordered by path. A reader MUST accept a locator only for a file the foton actually has at that path with
+that hash, only under a key it trusts, and only with an `id` of the §6.1 form; bytes found under either
+are verified against `digest`. The kernel stores and federates it like any material and does not read
+it.
 
 `kton-env/v1` has the same envelope, `predicateType = "https://kton.dev/env/v1"`, `predicate = { foton:
 <foton id>, envRef: string }` and one subject, the record itself (`name` = foton id, `digest` = its
@@ -1042,7 +1054,8 @@ Structure/envelope: in-toto Attestation + DSSE. Hashing/addressing: SHA-256 + mu
 W3C **PROV-O**; authoring/versioning provenance: **PAV** (`pav:createdBy`, `pav:authoredBy`).
 Location/retrieval (a FileRef's
 `uri`, §6.1, and `kton-locator/v1` material, §8.1): **DCAT** (`dcat:downloadURL`) is the standard to
-project them to; the reference export does not emit it yet. Equivalence/hierarchy: **OWL/SKOS**.
+project them to, and **Dublin Core** (`dcterms:identifier`) a locator's `id`; the reference export does
+not emit them yet. Equivalence/hierarchy: **OWL/SKOS**.
 Licensing identifiers: SPDX. Publication: nanopublication / Trusty URI (§14). Domain vocabularies
 used by *examples* (not the protocol) - EDAM/SWO/STATO/OBI, Cell Ontology, HGNC, SEPIO/micropublication
 for evidence - are application vocabulary, not normative kton terms. The full reuse ↔ native mapping is

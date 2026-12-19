@@ -34,6 +34,9 @@ type FileSpec struct {
 	Path string   `json:"path"`
 	Hash string   `json:"hash"`
 	URI  []string `json:"uri,omitempty"` // CARRIED (SPEC §6.1): fetch location(s); excluded from the foton id
+	// ID is a persistent identity of the file (`<scheme>:<value>`), CARRIED (SPEC §6.1). Only locator
+	// material carries it (LocatorStatement); SubjectsOf never emits it, so no foton record does.
+	ID string `json:"id,omitempty"`
 }
 
 // ProtocolSpec is the transformation descriptor a caller supplies. `ref` is not among its fields:

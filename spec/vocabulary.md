@@ -15,6 +15,7 @@ examples are application vocabulary, not the protocol.*
 | Authoring / versioning provenance | **PAV** | `pav:createdBy`, `pav:authoredBy`, `pav:retrievedFrom`. PAV has **no** review property; see §3 |
 | Key -> principal control (identity) | **W3C Security Vocabulary** | `sec:controller`, `sec:Multikey` - a signed key-to-principal binding is a lightweight Verifiable Credential; keys are named by their content IRI (`pk:<hash>`), principals by IRI (`did:web:`, `model:`) |
 | Location / retrieval | **DCAT** | `dcat:downloadURL`, the projection of a FileRef's `uri` (SPEC §6.1) and of `kton-locator/v1` material (SPEC §8.1); not emitted by the reference export yet |
+| Persistent identity of a file | **Dublin Core** | `dcterms:identifier`, the projection of a locator's `id` (SPEC §6.1, §8.1); schemes in §5; not emitted by the reference export yet |
 | Equivalence / hierarchy | **OWL / SKOS** | `owl:sameAs`, `skos:broader` |
 | Licensing identifiers | SPDX | license ids |
 | Publication projection | nanopublication / Trusty URI | SPEC §14 |
@@ -94,3 +95,23 @@ never requires them. They live in aliases/templates, not the spec.
 - **`nk:actsAs`** → alias of **`sec:controller`** (W3C Security Vocabulary). Key-to-principal control
   reuses the published DID / Verifiable-Credential vocabulary; `actsAs` is kept only as an alias
   resolving to `sec:controller`. See [decisions](../docs/decisions.md) §21.
+
+## 5. Identity schemes for a locator's `id` (informative)
+
+A file's `id` (SPEC §6.1) is `<scheme>:<value>`, and the scheme is free-form: the kernel keeps and returns
+the id and never resolves it, so an unlisted scheme is as valid as a listed one. The schemes below have a
+published meaning; a producer that has one of these identities SHOULD use its scheme as written here, so
+that two producers naming the same file version write the same id.
+
+| Scheme | Identity | Example |
+|---|---|---|
+| `doi` | Digital Object Identifier (ISO 26324), the DOI name without a resolver prefix | `doi:10.5281/zenodo.1234567` |
+| `swh` | Software Heritage persistent identifier (SWHID), as written: it begins with `swh:` itself | `swh:1:cnt:94a9ed024d3859793618152ea559a168bbcbb5e2` |
+| `hdl` | Handle System handle | `hdl:20.500.12345/abc` |
+| `ark` | Archival Resource Key | `ark:/12345/x9t38` |
+| `urn` | a URN of any registered namespace (RFC 8141) | `urn:uuid:6e8bc430-9c3a-11d9-9669-0800200c9a66` |
+
+An entity-and-version in a versioned repository has no public scheme; a deployment names one for its
+store (for example `x-<store>:<entity>@<version>`) and says what it means. An id says *which version*,
+never *how a step is wired*: wiring is covered in a potential's descriptor (SPEC §6.4).
+

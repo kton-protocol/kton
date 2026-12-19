@@ -12,7 +12,7 @@ import (
 // passes unchecked: its form is what it always was.
 //
 // The rules exist so that a v1 payload is a FUNCTION of the record's identity. v0 lets a producer
-// vary three things the id does not cover - the order of inputs and subjects, `uri`, and
+// vary things the id does not cover - the order of inputs and subjects, `uri` (and `id`), and
 // `specVersion` - and every variation is a different signed payload for the same foton. Signatures
 // never union across differing payloads (registry), so two producers of the same work could not
 // co-sign it. v1 removes all three: anything left that differs between two honest producers is a
@@ -61,6 +61,10 @@ func canonicalSubjects(kind string, subs []Subject) error {
 	for i, s := range subs {
 		if len(s.URI) > 0 {
 			return fmt.Errorf("foton/v1 %s %q carries uri; v1 locators travel as material (scheme %s), not in the signed record",
+				kind, s.Name, "kton-locator/v1")
+		}
+		if s.ID != "" {
+			return fmt.Errorf("foton/v1 %s %q carries id; like uri it travels as locator material (scheme %s), not in the signed record",
 				kind, s.Name, "kton-locator/v1")
 		}
 		// One file per path. Inputs already refuse a second hash under one path (the action key);

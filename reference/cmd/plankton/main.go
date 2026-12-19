@@ -39,6 +39,9 @@ usage:
         --located PATH=URL records where a file's bytes live (file:///abs, https://…) for any --in/--out path,
           so a viewer can fetch + re-hash it. CARRIED: it does NOT change the foton id (add locators freely).
           --located-auto defaults a file://<abs> locator for every --in/--out (skip the per-path repetition).
+        --identified PATH=<scheme>:<value> (foton/v1) names a file by a persistent identity - a DOI, a
+          Software Heritage id, an entity and version in a versioned store - beside or instead of a URL.
+          CARRIED like --located: it travels in the signed locator material, never in the record.
         --print-id prints ONLY the bare foton id on stdout (human lines to stderr): ID=$(plankton author … --print-id).
         The foton id is the hash of the DESCRIPTOR (in/out names+hashes + --cmd), NOT the signature — so a
           byte-identical descriptor yields the SAME foton id: a second producer of an identical run is the SAME
