@@ -9,7 +9,7 @@
   the hash, never the id, and `id` never carries how a step is wired. It travels only in `kton-locator/v1`
   material (§8.1): a subject is now `{name, digest, uri?, id?}` with at least one of `uri` and `id`. A
   `foton/v1` record refuses a subject `id` as it refuses `uri` (§6.6.1); `foton/v0` is unchanged. New
-  `plankton author --identified PATH=<scheme>:<value>` (with `--statement v1 --add`); `show --trust-keys`
+  `plankton author --identified PATH=<scheme>:<value>` (with `--add`); `show --trust-keys`
   prints `identified:`. `vocabulary.md` §5 lists known schemes informatively (doi, swh, hdl, ark, urn;
   free-form otherwise) and maps `id` to `dcterms:identifier`. Conformance vector
   `reference/testdata/locator-v1-id.statement.json`. Additive: no foton id or action key changes.
@@ -25,6 +25,41 @@
   kernel keeps over a store), participant, source and reader; "consumer" is now "reader" throughout,
   including the conformance wording "conforming reader". Confirmed unchanged: §1's scope list leaves
   out §13 and §16; the vocabulary's examples link moves when the examples repository is public.
+
+- **The protocol repository opens no socket** (#103, #104; MH 17.12.). `kton anchor` (Rekor submit)
+  and `kton fetch` (dereference a locator) need an address, and moved to kton-cockpit as `cockpit
+  anchor` and `cockpit fetch` (kton-cockpit PR, with their tests and the guards `fetch` had: timeout,
+  destination check on the URL and every redirect, size cap, `--trust-keys`, `file://` only with
+  `--allow-local`). What needs no address stays: `kton.dev/kton/sigstore` keeps the offline half -
+  `VerifyBinds`, `VerifySET`, `VerifyInclusion`, the verifier PEM - and gains `ProposedEntry` (the
+  request body), `ParseEntries` (a log's answer) and `ParseRekorPublicKey`, so a cockpit only moves
+  bytes; `Anchor`, `GetByUUID`, `PublicKey`, `DefaultRekorURL` and the Fulcio stub went with the
+  transport. New `scripts/check-no-network.sh`, in CI: no Go file here imports `net`, `net/*` or
+  `crypto/tls`, and a third-party package that does must be on record with its reason (one is: the
+  OpenSSH key-format oracle's `golang.org/x/crypto/ssh`, which dials nothing). `--self-test` shows it
+  fails on a planted import and passes on the tree; on the previous main it fails on `fetch.go` and
+  `rekor.go`. `check-import-direction.sh` drops its list of the cockpit's network files. Docs, man
+  pages and help texts point to the cockpit commands; SPEC §13's informative note names the offline
+  check. No record, id or verification rule changes.
+
+- **`foton/v1` is the one form written; `foton/v0` is read and verified, never written** (MH 18.12.,
+  option B). A v0 statement lets a producer vary what its id does not cover (input order, `uri`,
+  `specVersion`, serialization), so two producers of the same work sign different payloads and cannot
+  co-sign one record; plankton's default was v0 while other authors wrote v1, so the same run got two
+  ids. Now `plankton author` (both forms) and `foton.Spec` write v1 only: `--statement v0`, or a spec
+  with `"statement": "v0"`, is refused with a message (`--statement v1` is still accepted). A spec
+  carrying `uri` is refused in both forms (locators go beside the record, `--located … --add`).
+  Existing v0 records keep their ids and meaning and are admitted, verified and read as before. SPEC
+  §6.6 now describes v1 only; v0 moves to a new normative **Annex D** (read, never written); §6.3 and
+  §16 follow, and vocabulary.md names `foton/v1`. The two vote executors (`nekton-vote`,
+  `nekton-vote.jq`) no longer build and sign a v0 statement themselves: they hand a spec to
+  `plankton author`, so the record is the kernel's; `nekton-codec` drops its `foton` and `dsse-sign`
+  modes, and `--sign` takes a plankton or OpenSSH key. The two builds now agree on `protocol.ref`.
+  Exported for other authors (kton-cockpit's request): `foton.ScriptProtocol` (the descriptor of a
+  script step, with `--environment`/`--env-ref` handled as plankton does) and `claim.SeedSpec` (a
+  scope seed's spec, used by `nekton seed` and the registry's root seed). Tests that need v0 records
+  build them as read vectors; `conditional-merge` and `union-across-payloads` build their v0 records
+  outside plankton.
 
 - **SPEC says what the kernels do, where it contradicted itself** (comms-review's owner list,
   17.12.). No behavior changes; each point follows the reference. §7.2: the claim id is

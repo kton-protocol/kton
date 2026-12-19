@@ -55,9 +55,10 @@ type ProtocolSpec struct {
 // "foton" (or empty) for backward compatibility.
 type Spec struct {
 	Predicate string `json:"predicate"` // "" | "foton" only
-	// Statement selects the wire form: "" or "v0" (the default, unchanged) or "v1", the canonical
-	// form (SPEC §6.6.1): inputs and outputs ordered by path, nothing carried in the signed bytes.
-	// A v1 spec carrying uri is refused - its locators go beside the record (SignLocators).
+	// Statement names the wire form. foton/v1, the canonical form (SPEC §6.6.1), is the only one
+	// written: "" and "v1" both mean it - inputs and outputs ordered by path, nothing carried in the
+	// signed bytes. "v0" is refused: foton/v0 records are read and verified, never written (SPEC
+	// Annex D). A spec carrying uri is refused - its locators go beside the record (SignLocators).
 	Statement string        `json:"statement,omitempty"`
 	Inputs    []FileSpec    `json:"inputs"`
 	Outputs   []FileSpec    `json:"outputs"`
@@ -137,8 +138,10 @@ func (spec Spec) Validate() error {
 		return fmt.Errorf("foton spec needs a protocol")
 	}
 	switch spec.Statement {
-	case "", "v0":
-	case "v1":
+	case "v0":
+		return fmt.Errorf("foton/v0 is read, never written (SPEC Annex D): author foton/v1, the canonical form " +
+			"(drop the statement field, or write \"v1\")")
+	case "", "v1":
 		for _, f := range append(append([]FileSpec{}, spec.Inputs...), spec.Outputs...) {
 			if len(f.URI) > 0 {
 				return fmt.Errorf("foton/v1 carries no uri in the signed record (%s); attach locators as "+
@@ -147,7 +150,7 @@ func (spec Spec) Validate() error {
 			}
 		}
 	default:
-		return fmt.Errorf("unknown statement version %q (v0 or v1)", spec.Statement)
+		return fmt.Errorf("unknown statement version %q (v1, the one form written)", spec.Statement)
 	}
 	if spec.Protocol.Conditions != nil {
 		// The record-level rule, on the record this spec becomes: v1 only, not empty, every kind
@@ -155,7 +158,7 @@ func (spec Spec) Validate() error {
 		cs := make([]core.Condition, len(spec.Protocol.Conditions)) // non-nil even when empty: `[]` is refused, not dropped
 		copy(cs, spec.Protocol.Conditions)
 		core.SortConditions(cs)
-		f := core.Foton{Statement: spec.Statement, Protocol: core.Protocol{Conditions: cs}}
+		f := core.Foton{Statement: "v1", Protocol: core.Protocol{Conditions: cs}}
 		if err := f.ValidateStructure(); err != nil {
 			return err
 		}
@@ -204,9 +207,10 @@ func (spec Spec) normalized() (Spec, error) {
 		return Spec{}, err
 	}
 	out := spec
+	out.Statement = "v1" // the one form written; Validate refused anything else
 	out.Inputs = normalizeFiles(spec.Inputs)
 	out.Outputs = normalizeFiles(spec.Outputs)
-	if spec.Statement == "v1" {
+	{
 		// The canonical order is applied BEFORE identity is computed, so the precomputed id, the
 		// signed bytes and the registry's re-derivation all see one order (SPEC §6.6.1).
 		sortFiles(out.Inputs)
@@ -268,36 +272,17 @@ func StatementPayload(spec Spec) ([]byte, error) {
 	if cerr != nil {
 		return nil, cerr
 	}
-	if spec.Statement == "v1" {
-		// The ONE v1 form, shared with ingest: a registry admits a v1 payload only if it is these
-		// bytes (core.CheckV1Payload), so authoring must not build its own.
-		f := core.Foton{Protocol: core.Protocol{Kind: spec.Protocol.Kind, Ref: ref, Descriptor: spec.Protocol.Descriptor,
-			Conditions: spec.Protocol.Conditions}}
-		for _, in := range spec.Inputs {
-			f.Inputs = append(f.Inputs, core.FileRef{Path: in.Path, Hash: in.Hash})
-		}
-		for _, out := range spec.Outputs {
-			f.Outputs = append(f.Outputs, core.FileRef{Path: out.Path, Hash: out.Hash})
-		}
-		return core.CanonicalV1Payload(&f)
+	// The ONE form, shared with ingest: a registry admits a v1 payload only if it is these bytes
+	// (core.CheckV1Payload), so authoring must not build its own.
+	f := core.Foton{Protocol: core.Protocol{Kind: spec.Protocol.Kind, Ref: ref, Descriptor: spec.Protocol.Descriptor,
+		Conditions: spec.Protocol.Conditions}}
+	for _, in := range spec.Inputs {
+		f.Inputs = append(f.Inputs, core.FileRef{Path: in.Path, Hash: in.Hash})
 	}
-	st := map[string]any{
-		"_type":         "https://in-toto.io/Statement/v1",
-		"subject":       SubjectsOf(spec.Outputs),
-		"predicateType": core.PredicateFoton,
-		"predicate": map[string]any{
-			"inputs": SubjectsOf(spec.Inputs),
-			"protocol": map[string]any{
-				"kind":       spec.Protocol.Kind,
-				"ref":        ref,
-				"descriptor": spec.Protocol.Descriptor,
-			},
-			// CARRIED (not in the foton id / action key): the exact spec revision this was authored
-			// under, so a record is traceable to its protocol version.
-			"specVersion": core.SpecVersion,
-		},
+	for _, out := range spec.Outputs {
+		f.Outputs = append(f.Outputs, core.FileRef{Path: out.Path, Hash: out.Hash})
 	}
-	return core.CanonValue(st)
+	return core.CanonicalV1Payload(&f)
 }
 
 // FotonID is the content address of the foton the spec describes (SPEC §6.3) - over the COVERED
@@ -309,9 +294,7 @@ func FotonID(spec Spec) (string, error) {
 	}
 	f := core.Foton{Protocol: core.Protocol{Kind: spec.Protocol.Kind, Descriptor: spec.Protocol.Descriptor,
 		Conditions: spec.Protocol.Conditions}}
-	if spec.Statement == "v1" {
-		f.Statement = "v1"
-	}
+	f.Statement = "v1"
 	for _, in := range spec.Inputs {
 		f.Inputs = append(f.Inputs, core.FileRef{Hash: in.Hash, Path: in.Path})
 	}

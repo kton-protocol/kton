@@ -177,8 +177,9 @@ plankton --version && nekton --version && kton --version
 ```
 
 The archive holds the three binaries and the licence - nothing to configure: no Go toolchain, no
-runtime, no service. `plankton` and `nekton` are the kernels; `kton` is the cockpit and the only one
-that ever reaches the network (`kton fetch`, Rekor anchoring).
+runtime, no service. `plankton` and `nekton` are the kernels; `kton` is what is left of the reference cockpit (local
+mirroring). None of the three opens a socket: anchoring in Rekor and fetching bytes from a locator are
+kton-cockpit's `cockpit anchor` and `cockpit fetch` (#103), and `scripts/check-no-network.sh` keeps it so.
 
 **Versions.** The binaries are at **0.5.7**; the specification they implement is **0.1 (draft)**. Those
 are two axes on purpose - the releases since 0.2 changed the reference implementation and the nekton

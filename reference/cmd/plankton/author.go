@@ -224,7 +224,7 @@ func authorConvenience(args []string) error {
 	locatedAuto := false              // default a file://<abs> locator for every --in/--out that lacks an explicit --located
 	located := map[string][]string{}  // logical path -> fetch URIs (CARRIED)
 	identified := map[string]string{} // logical path -> persistent identity <scheme>:<value> (CARRIED, #220)
-	statement := ""                   // "" / v0 (default) or v1 (canonical form, SPEC §6.6.1)
+	statement := "v1"                 // the one form written (SPEC §6.6.1); foton/v0 is read only (Annex D)
 	var conditions []core.Condition   // --condition KIND[=REF]: a conditional foton (SPEC §6.2), v1 only
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -314,8 +314,13 @@ func authorConvenience(args []string) error {
 		case "--located-auto":
 			locatedAuto = true
 		case "--statement":
+			// Kept so scripts that say --statement v1 keep working; it is the only value.
 			i++
 			if i < len(args) {
+				if args[i] != "v1" {
+					return fmt.Errorf("--statement %s: foton/v1 is the one form plankton writes; foton/v0 records "+
+						"are read and verified, never written (SPEC Annex D) - drop --statement", args[i])
+				}
 				statement = args[i]
 			}
 		case "--condition":
@@ -343,9 +348,9 @@ func authorConvenience(args []string) error {
 			"  more: PATH=F sets the recorded name; --located PATH=URL adds where the bytes live; --strict requires\n" +
 			"        relative paths; also --environment sha256: (qualified env-spectrum), --env-ref STRING (exact\n" +
 			"        execution env: oci://…@sha256: / nix path / server id; COVERED without --environment - it pins\n" +
-			"        WHICH env ran - and, with --environment on --statement v1, CARRIED as signed material), --kind K,\n" +
-			"        --registry DIR, -o FILE; --statement v1 records the canonical form (locators as material);\n" +
-			"        --condition KIND[=REF] (repeatable, v1 only) marks a step that read what no input pins - a\n" +
+			"        WHICH env ran - and, with --environment, CARRIED as signed material), --kind K,\n" +
+			"        --registry DIR, -o FILE; the record is foton/v1, the canonical form (locators as material);\n" +
+			"        --condition KIND[=REF] (repeatable) marks a step that read what no input pins - a\n" +
 			"        database, the network, the clock - as reproducible only under conditions")
 	}
 	// resolve each "[PATH=]LOCALFILE": PATH is the logical work-tree path recorded (COVERED); LOCALFILE is
@@ -401,11 +406,7 @@ func authorConvenience(args []string) error {
 		}
 	}
 	var locFs []fileSpec
-	if len(identified) > 0 && statement != "v1" {
-		return fmt.Errorf("--identified travels as locator material beside a foton/v1 record (SPEC §6.1, §8.1); " +
-			"foton/v0 carries no id - add --statement v1")
-	}
-	if statement == "v1" {
+	{
 		strip := func(fs []fileSpec) []fileSpec {
 			out := make([]fileSpec, len(fs))
 			for i, f := range fs {
@@ -418,56 +419,22 @@ func authorConvenience(args []string) error {
 		}
 		inFs, outFs = strip(inFs), strip(outFs)
 		if len(locFs) > 0 && !addFlag {
-			return fmt.Errorf("--statement v1 attaches locators to the record in a registry; add --add (or drop --located/--identified)")
+			return fmt.Errorf("--located/--identified attach locators to the record in a registry as signed material; add --add (or drop --located/--identified)")
 		}
 	}
 	spec := authorSpec{Predicate: "foton", Statement: statement, Inputs: inFs, Outputs: outFs}
-	desc := map[string]any{"cmd": cmd}
-	if env != "" {
-		// A whole content hash, not just its prefix: `sha256:` alone named no class at all, yet on v1 it
-		// moved --env-ref out of the record, and two images then collided on one record with no class.
-		if !strings.HasPrefix(env, "sha256:") {
-			return fmt.Errorf("--environment must be an env-spectrum id (sha256:…), got %q", env)
-		}
-		// And in its one spelling: the class is covered, so `sha256:ABAB…` beside `sha256:abab…` made two
-		// classes and two ids for one piece of work. Refused rather than lowercased, which would silently
-		// move the id of a record re-authored from an old script.
-		if n, ok := core.NormalizeContentHash(env); !ok || n != env {
-			return fmt.Errorf("--environment %q is not a sha256 content hash in canonical form (sha256: and 64 lowercase hex)", env)
-		}
-		desc["environment"] = env // covered: rides in descriptor -> protocol.ref -> action_key (SPEC §3)
+	// The protocol, as every author writes it (foton.ScriptProtocol): --environment is the class (covered),
+	// --env-ref the exact environment - covered without a class, carried beside the record with one.
+	protocol, carried, err := foton.ScriptProtocol(kind, cmd, env, envRef, conditions)
+	if err != nil {
+		return err
 	}
-	// --env-ref is an OPTIONAL exact execution-environment reference - a string the substrate does not
-	// interpret: a docker digest (oci://…@sha256:…), a nix store path, a run-server id. It is COVERED (it
-	// rides in the descriptor -> protocol ref -> foton id), so it PINS which environment produced this
-	// foton: two fotons that ran the same cmd in DIFFERENT pinned environments get different ids/refs, and
-	// a reproduction `--via` this foton commits to re-executing in THIS environment (cold-session
-	// composition-chain: a normalizer/program is only trustworthy if the environment it ran in is pinned,
-	// not a mutable path). The env-spectrum (--environment) qualifies it; --env-ref names the exact image.
-	//
-	// With a declared class on foton/v1 it is CARRIED instead (SPEC §6.5, #211): the class is what is
-	// covered, and two runs of the same computation in two images of one qualified class are the same
-	// computation - covering the image would keep them from ever reusing each other's results. The
-	// image is this producer's fact and travels beside the record as signed `kton-env/v1` material,
-	// so producers in different images of the class co-sign one record. Without a class the pin stays
-	// covered: it is then the only statement of what ran. foton/v0 has no place for carried material
-	// and keeps covering it.
-	if envRef != "" && strings.TrimSpace(envRef) == "" {
-		return fmt.Errorf("--env-ref is blank")
-	}
-	carriedEnvRef := envRef != "" && env != "" && statement == "v1"
+	carriedEnvRef := carried != ""
 	if carriedEnvRef && !addFlag {
-		return fmt.Errorf("--env-ref with --environment on --statement v1 is carried as material attached to the " +
-			"record in a registry; add --add")
+		return fmt.Errorf("--env-ref with --environment is carried as material attached to the record in a " +
+			"registry; add --add")
 	}
-	if envRef != "" && !carriedEnvRef {
-		desc["envRef"] = envRef
-	}
-	if len(conditions) > 0 && statement != "v1" {
-		return fmt.Errorf("--condition needs --statement v1: a foton/v0 kernel drops the mark silently and " +
-			"would merge the record into its unconditional twin (SPEC §6.2)")
-	}
-	spec.Protocol = &foton.ProtocolSpec{Kind: kind, Descriptor: desc, Conditions: conditions}
+	spec.Protocol = protocol
 	priv, ephemeral, err := signingKey(keyPath)
 	if err != nil {
 		return err
@@ -565,7 +532,7 @@ func authorConvenience(args []string) error {
 		}
 		if isNew {
 			msg("indexed foton %s  (registry now holds %d fotons)\n", id, r.Len())
-		} else if statement == "v1" {
+		} else {
 			// The stored record may carry other locators (recorded elsewhere, or at another commit):
 			// same id, other payload bytes, so Add did not take our signature. Sign the stored payload.
 			_, added, err := r.CoSign(id, priv)
@@ -577,15 +544,6 @@ func authorConvenience(args []string) error {
 			} else {
 				msg("already present: foton %s - it already carries your signature (foton/v1)\n", id)
 			}
-		} else {
-			// A foton is IMMUTABLE and content-addressed: an identical descriptor derives the same id, so a
-			// re-run dedups to the existing object (your signature is NOT merged in — the foton keeps its
-			// first author). This is correct, not a loss. To record that YOU independently produced this exact
-			// result, attest it as a nekton claim whose subject is this foton:
-			//   nekton annotate sha256:<this-foton-id> --template reproduces --set level=L0 --set reproducedBy=<yours> --sign <you>.key --add
-			msg("already present: foton %s\n", id)
-			msg("  (fotons are immutable; an identical run dedups here. To record YOUR independent\n" +
-				"   reproduction, sign a nekton `reproduces` claim with this foton id as the subject.)\n")
 		}
 	}
 	if printID {

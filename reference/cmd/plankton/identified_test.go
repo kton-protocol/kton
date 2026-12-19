@@ -28,14 +28,18 @@ func TestAuthorIdentifiedRefusals(t *testing.T) {
 			"--sign", filepath.Join(dir, "k.key"), "--registry", filepath.Join(dir, "reg"+string(rune('a'+n)))}, extra...)
 		return run("author", args)
 	}
+	if err := author("--add", "--identified", "c.txt=doi:10.1234/x"); err != nil {
+		t.Fatalf("precondition: an id is accepted (plankton writes foton/v1), got %v", err)
+	}
 	if err := author("--statement", "v1", "--add", "--identified", "c.txt=doi:10.1234/x"); err != nil {
-		t.Fatalf("precondition: v1 with an id is accepted, got %v", err)
+		t.Fatalf("precondition: --statement v1 with an id is accepted, got %v", err)
 	}
 	for name, c := range map[string]struct {
 		args []string
 		want string
 	}{
-		"on foton/v0":       {[]string{"--add", "--identified", "c.txt=doi:10.1234/x"}, "add --statement v1"},
+		"on foton/v0":       {[]string{"--statement", "v0", "--add", "--identified", "c.txt=doi:10.1234/x"}, "never written"},
+		"without --add":     {[]string{"--identified", "c.txt=doi:10.1234/x"}, "add --add"},
 		"an unmatched path": {[]string{"--statement", "v1", "--add", "--identified", "d.txt=doi:10.1234/x"}, "names no --in or --out path"},
 		"a malformed id":    {[]string{"--statement", "v1", "--add", "--identified", "c.txt=not an id"}, "is not <scheme>:<value>"},
 		"two ids on a path": {[]string{"--statement", "v1", "--add", "--identified", "c.txt=doi:10.1234/x", "--identified", "c.txt=doi:10.1234/y"}, "a file has one identity"},
