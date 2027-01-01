@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`plankton author --add` says correctly whether your signature is new.** A second producer who
+  authored a run the registry already held was told "it already carries your signature" on the first
+  time too, although that run had just added it. Now the first time says "your signature was added to
+  it", and only a repeated run says it was there. The message only: the record and the count of
+  `plankton reproductions` were right.
+
 - **A spectrum names each member once, and carried env material beside a covered `envRef` is not read.**
   kton-review (18.12.) reproduced two results from a spectrum naming one member twice: `t:A,t:B`
   reported 1/2 and `t:A,t:A` reported 2/2, one result counted twice. `spectrum.Check` now refuses a

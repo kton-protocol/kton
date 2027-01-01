@@ -501,6 +501,12 @@ func authorConvenience(args []string) error {
 		if err != nil {
 			return err
 		}
+		// Asked before Add: Add itself merges our signature when the stored payload is the same, so
+		// afterwards a first signature and a repeated one look alike.
+		signedBefore := false
+		if held, ok := r.Envelope(fid); ok {
+			signedBefore = core.VerifiedSignerKeyID(held, []ed25519.PublicKey{priv.Public().(ed25519.PublicKey)}) != ""
+		}
 		id, isNew, err := r.Add(envelope)
 		if err != nil {
 			return err
@@ -535,11 +541,10 @@ func authorConvenience(args []string) error {
 		} else {
 			// The stored record may carry other locators (recorded elsewhere, or at another commit):
 			// same id, other payload bytes, so Add did not take our signature. Sign the stored payload.
-			_, added, err := r.CoSign(id, priv)
-			if err != nil {
+			if _, _, err := r.CoSign(id, priv); err != nil {
 				return err
 			}
-			if added {
+			if !signedBefore {
 				msg("already present: foton %s - your signature was added to it (foton/v1)\n", id)
 			} else {
 				msg("already present: foton %s - it already carries your signature (foton/v1)\n", id)
