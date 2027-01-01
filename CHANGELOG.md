@@ -11,6 +11,7 @@
   in step.
   Nothing changes in a record: `foton/v1` carries no spec version, and the `foton/v0` records that
   exist keep the `specVersion: "0.1"` they were signed with (v0 is no longer written, Annex D).
+  §16 no longer says that all of `0.x` is `/v0`, which `foton/v1` had made false.
 
 - **A spectrum names each member once, and carried env material beside a covered `envRef` is not read.**
   kton-review (18.12.) reproduced two results from a spectrum naming one member twice: `t:A,t:B`
