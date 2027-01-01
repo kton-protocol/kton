@@ -55,11 +55,11 @@ func (r *Registry) CreateRoot(priv ed25519.PrivateKey, by, when, name string) (s
 	if name == "" {
 		name = rootName()
 	}
-	env, id, err := claim.SignWith(claim.Spec{
-		Subject:       []claim.SubjectSpec{{URI: "urn:nekton:scope:" + name}},
-		PredicateType: claim.ScopePredicateType,
-		PredicateBody: map[string]any{"scope": name, "genesis": true, "by": by, "when": when},
-	}, priv)
+	spec, err := claim.SeedSpec(name, by, when, "") // a root has no parent; the shape is the library's
+	if err != nil {
+		return "", err
+	}
+	env, id, err := claim.SignWith(spec, priv)
 	if err != nil {
 		return "", err
 	}

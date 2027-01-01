@@ -96,8 +96,9 @@ lives in the optional `blobstore/` - the kernel still stores no bytes.
 In: the kernel data model, canonical hashing, action key, DSSE verify, the four hash indexes,
 lineage/discovery/reuse queries, a CLI (Phase 0); the **Clause 12 query set + `sync` + mirroring**
 (Phase 1) - answered on stdout by `records`, with no network transport of any kind, in either
-direction. Shipped since: **byte pinning** (`kton pin`), Sigstore anchoring
-with the verified entry stored as §8.1 material (`kton anchor --store`). Out (later phases): a real
+direction. Shipped since: **byte pinning** (`plankton pin`), and the offline
+check of a Rekor entry carried as §8.1 material (`kton.dev/kton/sigstore`; obtaining one is
+kton-cockpit's `cockpit anchor`, #103). Out (later phases): a real
 KV/LSM backend, structured executors and adapters, key lifecycle and revocation. Per
 `../spec/SPEC.md` §10, execution / byte storage / UI are never the kernel.
 

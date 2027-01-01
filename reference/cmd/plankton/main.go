@@ -39,6 +39,9 @@ usage:
         --located PATH=URL records where a file's bytes live (file:///abs, https://…) for any --in/--out path,
           so a viewer can fetch + re-hash it. CARRIED: it does NOT change the foton id (add locators freely).
           --located-auto defaults a file://<abs> locator for every --in/--out (skip the per-path repetition).
+        --identified PATH=<scheme>:<value> (foton/v1) names a file by a persistent identity - a DOI, a
+          Software Heritage id, an entity and version in a versioned store - beside or instead of a URL.
+          CARRIED like --located: it travels in the signed locator material, never in the record.
         --print-id prints ONLY the bare foton id on stdout (human lines to stderr): ID=$(plankton author … --print-id).
         The foton id is the hash of the DESCRIPTOR (in/out names+hashes + --cmd), NOT the signature — so a
           byte-identical descriptor yields the SAME foton id: a second producer of an identical run is the SAME
@@ -46,7 +49,8 @@ usage:
           independent producers with 'plankton reproductions --trust-keys' (verified), or attest a reproduction
           with a nekton 'reproduces' claim — do NOT tweak --cmd to force a new id.
         --add ingests it directly (one step, no file); --registry D picks the store.
-        --statement v1 --condition KIND[=REF] (repeatable) marks a step that read what no input pins - a
+        It writes foton/v1, the one form written (foton/v0 records are read and verified, never written).
+        --condition KIND[=REF] (repeatable) marks a step that read what no input pins - a
           database, the network, the clock - as a CONDITIONAL foton: its own action key, never counted as a
           reproduction, never a spectrum fulfilment (SPEC §6.2). If you can hash it, make it an --in instead.
   plankton author <spec.json> <key.hex> <out.dsse>    author + sign a foton from a spec file
@@ -106,8 +110,9 @@ usage:
   plankton man                                        print the embedded manual page (roff)
 
 transparency-log anchoring, locator dereferencing and byte pinning are NOT kernel
-operations - the kernel opens no ports and needs no network. They live in the cockpit:
-see 'kton anchor', 'kton fetch', 'kton pin', 'kton blob'. Federation over a NETWORK is in
+operations - the kernel opens no ports and needs no network. Byte pinning is 'plankton pin'
+and 'plankton blob' (no address, only a hash); anchoring and dereferencing are kton-cockpit's
+'cockpit anchor' and 'cockpit fetch'. Federation over a NETWORK is in
 neither: this repository ships no server and, since #101, no client - the transport is a
 cockpit's job. What it ships is the answer, on stdout: records --json --since N is the
 SPEC §12 sync document verbatim. Local overlay-by-hash (above) stays here: it is a data
@@ -1032,7 +1037,7 @@ func run(cmd string, args []string) error {
 		// Pinning is OPTIONAL and deliberately outside the registry: the kernel records fotons and
 		// stores no bytes (SPEC §6.1, §10). It is here rather than in the cockpit because it needs no
 		// address - a hash says WHAT, and these bytes are already on this machine. Fetching bytes
-		// that are NOT here is a different thing and stays a cockpit capability (`kton fetch`).
+		// that are NOT here is a different thing and stays a cockpit capability (kton-cockpit's `cockpit fetch`).
 		if len(args) != 1 {
 			return fmt.Errorf("usage: plankton pin <file>")
 		}

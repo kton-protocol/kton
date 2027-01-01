@@ -1,10 +1,11 @@
 // Command kton is the reference COCKPIT: it conducts plankton (reproducible fotons) and
 // nekton (signed claims) but reimplements neither. Everything kton does is a call into a
 // kernel package - delete kton and every operation is still runnable directly. kton exists
-// only to hold the surface deliberately kept OUT of the kernels so they stay clean and
-// WebAssembly-compilable: the network (federation serve/mirror), the transparency log
-// (Rekor anchoring), and optional byte pinning (the blob store). No kernel imports net/http;
-// this binary is the one place ports are opened.
+// only to hold what is left of the surface once kept OUT of the kernels: mirroring a local
+// registry directory and the deprecated pin/blob spellings. It opens no socket either: anchoring
+// in a transparency log and dereferencing a locator need an address, and moved to kton-cockpit
+// (#103); no package in this repository imports net, net/http or crypto/tls (#104,
+// scripts/check-no-network.sh).
 package main
 
 import (
@@ -26,26 +27,18 @@ const usage = `kton - the cockpit that conducts plankton + nekton (reimplements 
 usage:
   kton mirror plankton <dir>               pull+persist a peer plankton registry
   kton mirror nekton   <dir>               pull+persist a peer nekton registry
-  kton anchor <envelope.dsse.json> <pubkey.pub|hex> [--store]
-                                           anchor a signed record in the Rekor transparency log
-      --store            record the verified entry as §8.1 verification material ON the record,
-                         which is what §13 asks for - otherwise the proof is only printed, and a
-                         year from now verification depends on the service still answering
   kton pin    <file>                       DEPRECATED - use 'plankton pin'
   kton blob   <sha256:...>                 DEPRECATED - use 'plankton blob'
       both moved to the kernel: pinning needs no address, only a hash, so it is not a cockpit
       capability. They still work and reach the SAME store; they go when the cockpit leaves.
-  kton fetch  <sha256:...> --trust-keys <dir> [--allow-local]
-                                           resolve content via located-at claims signed by a key
-                                           you named, dereference, verify sha256, and pin.
-      --allow-local      also accept file:// and addresses on this host/network. A signature
-                         about CONTENT cannot vouch for a path on your machine.
   kton man                                 print the embedded manual page (roff)
 
   <dir> is a local registry directory (e.g. ../session-1/plankton-data), read directly - no
   server, no port. Mirroring a peer over a NETWORK is a cockpit capability and lives in the
   cockpit repository: this repository holds the protocol, and the protocol is about bytes, not
   about which transport carries them (SPEC §12 - the queries are normative, the transport is not).
+  Anchoring in Rekor and fetching bytes from a locator are kton-cockpit commands (cockpit anchor,
+  cockpit fetch, #103); checking a carried Rekor entry needs no address and stays in kton.dev/kton/sigstore.
 
 env:
   PLANKTON_DIR   plankton registry dir (default ./plankton-data)
@@ -137,21 +130,6 @@ func run(cmd string, args []string) error {
 			return fmt.Errorf("usage: kton mirror <plankton|nekton> <local-registry-dir>")
 		}
 
-	case "anchor":
-		anchorArgs, store := []string{}, false
-		for _, a := range args {
-			if a == "--store" {
-				store = true
-				continue
-			}
-			anchorArgs = append(anchorArgs, a)
-		}
-		if len(anchorArgs) != 2 {
-			return fmt.Errorf("usage: kton anchor <envelope.dsse.json> <pubkey.pub|hex> [--store]\n" +
-				"  --store records the verified entry as verification material on the record (SPEC §8.1, §13)")
-		}
-		return anchor(anchorArgs[0], anchorArgs[1], store)
-
 	case "pin":
 		// MOVED to plankton (#102): pinning needs no address, only a hash, so it is a kernel
 		// operation. Kept here until the cockpit leaves this repository (#103) so kton-examples and
@@ -201,34 +179,6 @@ func run(cmd string, args []string) error {
 		fmt.Printf("absent %s\n", h)
 		os.Exit(1)
 		return nil
-
-	case "fetch":
-		var fHash, fTrust string
-		fLocal := false
-		for i := 0; i < len(args); i++ {
-			switch args[i] {
-			case "--trust-keys":
-				i++
-				if i >= len(args) {
-					return fmt.Errorf("--trust-keys expects a directory of *.pub keys")
-				}
-				fTrust = args[i]
-			case "--allow-local":
-				fLocal = true
-			default:
-				if strings.HasPrefix(args[i], "--") {
-					return fmt.Errorf("unknown flag %q", args[i])
-				}
-				fHash = args[i]
-			}
-		}
-		if fHash == "" {
-			return fmt.Errorf("usage: kton fetch <sha256:...> --trust-keys <dir> [--allow-local]\n" +
-				"  a located-at claim is a SUGGESTION from whoever signed it. Dereferencing one is a\n" +
-				"  request from this host - and for file://, a read of this disk - which the hash check\n" +
-				"  afterwards cannot undo. So it happens only for signers you named.")
-		}
-		return fetch(fHash, fTrust, fLocal)
 
 	default:
 		fmt.Print(usage)
@@ -384,4 +334,16 @@ func envsOf(recs []nreg.Record) []core.Envelope {
 		out = append(out, rec.Envelope)
 	}
 	return out
+}
+
+// normalizeHash canonicalizes a content-hash argument so equivalent spellings compare equal: trims
+// surrounding whitespace, adds the implicit "sha256:" for a bare hex digest, and lowercases (hex is
+// lowercase by convention). Without this, an authentic blob given as bare hex, UPPERCASE hex, or with a
+// stray newline read as CORRUPT / MISMATCH / absent.
+func normalizeHash(h string) string {
+	h = strings.TrimSpace(h)
+	if !strings.Contains(h, ":") {
+		h = "sha256:" + h
+	}
+	return strings.ToLower(h)
 }

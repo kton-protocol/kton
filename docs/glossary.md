@@ -12,7 +12,8 @@ them are the [[nekton]] layer.
 [[attestation|claims]] about plankton results (authorship, confirmation, qualification),
 ontology-agnostic and rendered as nanopublications, federated independently by subject hash.
 Dividing invariant: machine-verifiable (re-run/hash) → plankton; human-vouched (signature) →
-nekton. Depends on plankton, never the reverse. See `../nekton/spec/SPEC.md` and
+nekton. In code it depends on plankton, never the reverse; records point both ways by hash (a
+[[foton]] may take claims as input). See `../nekton/spec/SPEC.md` and
 [[attestation]].
 
 **kton** - the reference **cockpit**: a shell CLI that conducts both plankton and nekton but

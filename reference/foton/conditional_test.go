@@ -76,7 +76,7 @@ func TestConditional_OwnIdentityAndActionKey(t *testing.T) {
 }
 
 func TestConditional_AuthoringRefuses(t *testing.T) {
-	v0 := work("", "b.txt")
+	v0 := work("v0", "b.txt") // refused as v0 is never written, conditions or not
 	p := *v0.Protocol
 	p.Conditions = []core.Condition{{Kind: "database"}}
 	v0.Protocol = &p

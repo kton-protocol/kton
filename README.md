@@ -33,8 +33,9 @@ plankton is one half of an inert two-layer substrate:
   sign-offs, provenance, votes), rendered as nanopublications.
 
 The dividing invariant: a machine can **verify** it (re-run / hash) → plankton; a person can
-only **vouch for** it (a signature) → nekton. Dependency is one-way: **nekton → plankton**,
-never the reverse. A reference cockpit, **kton**, conducts both and reimplements neither -
+only **vouch for** it (a signature) → nekton. In code the dependency is one-way: **nekton →
+plankton**, never the reverse; the records point both ways by hash (a claim names a result, and a
+foton may take claims as input). A reference cockpit, **kton**, conducts both and reimplements neither -
 delete kton and every operation still runs via the protocols directly. This repository is a single
 Go workspace with all three modules: plankton (the results layer) in [`reference/`](reference/),
 nekton in [`nekton/`](nekton/), and the kton cockpit in [`kton/`](kton/).
@@ -176,12 +177,13 @@ plankton --version && nekton --version && kton --version
 ```
 
 The archive holds the three binaries and the licence - nothing to configure: no Go toolchain, no
-runtime, no service. `plankton` and `nekton` are the kernels; `kton` is the cockpit and the only one
-that ever reaches the network (`kton fetch`, Rekor anchoring).
+runtime, no service. `plankton` and `nekton` are the kernels; `kton` is what is left of the reference cockpit (local
+mirroring). None of the three opens a socket: anchoring in Rekor and fetching bytes from a locator are
+kton-cockpit's `cockpit anchor` and `cockpit fetch` (#103), and `scripts/check-no-network.sh` keeps it so.
 
 **Versions.** The binaries are at **0.5.7**. From 0.5.8 the specification carries the same version
-as the release it belongs to (status **Draft**), and a `foton/v0` record stamps the binary's version as `specVersion`;
-records authored before 0.5.8 stamp `"0.1"`. `specVersion` is carried, not covered, so no id moves.
+as the release it belongs to (status **Draft**); up to 0.5.7 it read 0.1 (draft), which is what existing
+`foton/v0` records carry as `specVersion`. A `foton/v1` record carries no spec version.
 A store of a newer layout than a binary knows is refused with the format named, and 0.4 no longer
 reads the per-claim layout of 0.2 (it names the file and refuses). Upgrade every binary that touches a
 shared registry at the same time, and read the "Upgrading" notes in [`CHANGELOG.md`](CHANGELOG.md)

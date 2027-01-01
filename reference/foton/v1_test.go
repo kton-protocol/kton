@@ -48,11 +48,12 @@ func work(stmt string, order ...string) foton.Spec {
 		Protocol: &foton.ProtocolSpec{Kind: "script", Descriptor: map[string]any{"cmd": "Rscript zusammen.R"}}}
 }
 
-// Inputs are keyed by path (SPEC §6.2), so their order is not part of the work. In v0 it is
+// Inputs are keyed by path (SPEC §6.2), so their order is not part of the work. In v0 it was
 // part of the id; in v1 it is not.
 func TestV1_InputOrderDoesNotChangeTheId(t *testing.T) {
-	a, _ := foton.FotonID(work("v0", "zusammen.R", "b.txt", "c.txt"))
-	b, _ := foton.FotonID(work("v0", "b.txt", "c.txt", "zusammen.R"))
+	k := key("autorin")
+	_, a := v0Record(t, work("", "zusammen.R", "b.txt", "c.txt"), k)
+	_, b := v0Record(t, work("", "b.txt", "c.txt", "zusammen.R"), k)
 	if a == b {
 		t.Fatal("precondition: v0 ids are order-sensitive (if this changed, the v1 order rule is moot)")
 	}
@@ -72,8 +73,11 @@ func TestV1_InputOrderDoesNotChangeTheId(t *testing.T) {
 // a v0 twin already in a registry would hold the id with a different payload, and every v1
 // co-signature would be turned away exactly as before.
 func TestV1_IsNeverTheSameRecordAsV0(t *testing.T) {
-	v0, _ := foton.FotonID(work("v0", "b.txt", "c.txt", "zusammen.R"))
-	v1, _ := foton.FotonID(work("v1", "b.txt", "c.txt", "zusammen.R"))
+	_, v0 := v0Record(t, work("", "b.txt", "c.txt", "zusammen.R"), key("autorin"))
+	v1, err := foton.FotonID(work("v1", "b.txt", "c.txt", "zusammen.R"))
+	if err != nil || v0 == "" {
+		t.Fatalf("both ids must exist: v0 %q, v1 %q (%v)", v0, v1, err)
+	}
 	if v0 == v1 {
 		t.Fatalf("v0 and v1 share the id %s", v0)
 	}
@@ -91,11 +95,11 @@ func TestV1_TwoProducersCoSignAndKeepTheirOwnLocators(t *testing.T) {
 	}
 
 	// v0 first, as the motivation: the second signature is lost.
-	v0a, v0b := work("v0", "b.txt", "c.txt", "zusammen.R"), work("v0", "b.txt", "c.txt", "zusammen.R")
+	v0a, v0b := work("", "b.txt", "c.txt", "zusammen.R"), work("", "b.txt", "c.txt", "zusammen.R")
 	v0a.Outputs[0].URI = []string{"https://autorin.example/ergebnis.txt"}
 	v0b.Outputs[0].URI = []string{"https://user.example/ergebnis.txt"}
-	ea, id0, _ := foton.SignWith(v0a, autorin)
-	eb, _, _ := foton.SignWith(v0b, user)
+	ea, id0 := v0Record(t, v0a, autorin)
+	eb, _ := v0Record(t, v0b, user)
 	mustAdd(t, reg, ea)
 	mustAdd(t, reg, eb)
 	if env, _ := reg.Envelope(id0); len(env.Signatures) != 1 { // v0 stays as it was

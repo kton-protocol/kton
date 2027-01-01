@@ -27,14 +27,18 @@ affair is one line: *a foton Statement was recorded.*
 
 ## `nekton-vote`
 
-A bash executor. CLI + the liquid-democracy resolution logic are pure bash; JSON canonicalisation
-and DSSE Ed25519 signing are delegated to the swappable `nekton-codec` helper (in production: `jq`
-+ `openssl`). It runs nothing else and writes to no registry - it only emits a Statement.
+A bash executor. CLI + the liquid-democracy resolution logic are pure bash; claim extraction and
+hashing are delegated to the swappable `nekton-codec` helper. The tally's foton is written and signed
+by **`plankton author`** (its spec-file form): the record's bytes are the kernel's `foton/v1`, never
+this executor's. It runs nothing else and writes to no registry - it only emits a signed record.
 
 ```
 nekton-vote --motion m.json --roster r.json --ballots DIR \
-            --method liquid-democracy@0.1 --sign key.pem -o result.json
+            --method liquid-democracy@0.1 --sign teller.key -o result.json
 ```
+
+`--sign` is a plankton key (`plankton keygen`) or an OpenSSH Ed25519 key; `plankton` must be on
+`PATH` (or named by `PLANKTON=`).
 
 Inputs (all content-addressed):
 - `motion.json` - id, choices, topic, method
@@ -43,7 +47,7 @@ Inputs (all content-addressed):
 
 Outputs:
 - `result.json` - the tally + per-voter resolution + the pinned `input_set` hashes
-- `tally.foton.statement.json` - the in-toto `kton.dev/foton/v0` Statement (kind=tally)
+- `tally.foton.statement.json` - the in-toto `kton.dev/foton/v1` Statement (kind=tally), as plankton wrote it
 - `tally.foton.dsse.json` - that Statement, **DSSE-signed** → hand to `plankton record --foton -`
 
 ### Determinism (so plankton can re-run and get the same output hash)
@@ -65,7 +69,7 @@ nekton-vote: emitted      tally.foton.dsse.json  (kind=tally, signed)
 
 re-run foton hash:    sha256:009edfe5…   (identical across runs ✓ deterministic)
 DSSE signature:       VALID over PAE; keyid 5e9f1490c2ddbd94 ✓
-foton predicateType:  https://kton.dev/foton/v0   kind=tally   inputs=8
+foton predicateType:  https://kton.dev/foton/v1   kind=tally   inputs=8
 ```
 
 Running the executor produces a `result.json`, the foton Statement, and the signed envelope -
@@ -75,15 +79,15 @@ exactly what `plankton record` would ingest.
 
 | file | dependencies | tested here |
 |------|--------------|-------------|
-| `nekton-vote` | bash + `nekton-codec` (Python shim) | ✅ fully |
-| `nekton-vote.jq` | bash + `sha256sum` + `base64` + `openssl` + **`jq`** (jq used *only* to parse claim payloads) - **zero Python** | ✅ logic+crypto verified; the `jq` calls were exercised via a faithful stand-in because jq isn't installable in this offline sandbox |
+| `nekton-vote` | bash + `nekton-codec` (Python shim) + `plankton` | ✅ fully |
+| `nekton-vote.jq` | bash + `sha256sum` + `base64` + `openssl` + **`jq`** + `plankton` (jq parses claim payloads and builds the spec; openssl verifies ballots) - **zero Python** | ✅ logic+crypto verified; the `jq` calls were exercised via a faithful stand-in because jq isn't installable in this offline sandbox |
 
-Both emit byte-identical-in-spirit signed fotons. The hardened `.jq` build relies on a key fact:
-per the plankton spec, **input files are hashed as raw bytes** and `result.json` / the foton
-Statement are hashed and **signed over their literal bytes** - so no canonical-JSON library is
-needed. Determinism comes from a **fixed emission layout** (sorted voters/choices/inputs), not
-from a canonicaliser. `jq` is therefore needed for exactly one job: reading the signed claim
-payloads. Verified properties of `nekton-vote.jq`:
+Both hand the record to `plankton author`, so the foton is the kernel's canonical `foton/v1` and
+`protocol.ref` is `sha256(canon(descriptor))` in both. Per the plankton spec, **input files are
+hashed as raw bytes** and `result.json` is hashed over its literal bytes - so the `.jq` build needs
+no canonical-JSON library: its determinism comes from a **fixed emission layout** (sorted
+voters/choices). Verified properties of `nekton-vote.jq` (the signature line is from the build
+before plankton signed the record):
 
 ```
 deterministic:  result.json AND foton bytes identical across runs ✓
@@ -109,16 +113,16 @@ count · plankton records the foton · `nekton-confirm` signs acceptance.**
 ## Why the codec is split out (for `nekton-vote`)
 
 `nekton-codec` exists only so the *logic* stays readable bash. It does a few things - extract a
-claim's fields, hash, build the foton Statement, sign DSSE. The `.jq` build inlines those with
-`jq`/`openssl` instead. The split is a porting seam, not architecture.
+claim's fields, hash, verify a ballot's signature. It builds no record: plankton does. The `.jq`
+build inlines those with `jq`/`openssl` instead. The split is a porting seam, not architecture.
 
 ## Files
 
 ```
 executors/
-  nekton-vote        # bash executor (logic) + nekton-codec  (Python shim - tested fallback)
-  nekton-vote.jq     # hardened: jq + openssl + coreutils, ZERO Python
-  nekton-codec       # JSON/crypto shim used by nekton-vote
+  nekton-vote        # bash executor (logic) + nekton-codec  (Python shim - tested fallback); plankton signs
+  nekton-vote.jq     # hardened: jq + openssl + coreutils + plankton, ZERO Python
+  nekton-codec       # claim/hash shim used by nekton-vote (builds no record)
 cli/
   nekton-confirm     # sign acceptance of a foton - zero dependencies
 ```

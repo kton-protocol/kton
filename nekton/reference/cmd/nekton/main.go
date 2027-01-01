@@ -888,7 +888,7 @@ func run(cmd string, args []string) error {
 
 	case "head":
 		// The tip of a scope's hash chain. Because each claim id covers its prev (SPEC §7.4), the
-		// head transitively commits to the whole chain; publishing or `kton anchor`-ing it makes
+		// head transitively commits to the whole chain; publishing or anchoring it (`cockpit anchor`) makes
 		// every prior edit in the scope tamper-evident. This is the only chain-query the kernel
 		// offers - resolution/walking beyond the tip is a consumer/cockpit concern.
 		headArgs, headJSON := takeJSON(args)
@@ -933,7 +933,7 @@ func run(cmd string, args []string) error {
 		if len(heads) == 1 {
 			fmt.Printf("scope:   %s  (%d claim(s) chained)\n", scope, chainLen)
 			fmt.Printf("head:    %s\n", heads[0])
-			fmt.Printf("         publish or `kton anchor` this id to seal the chain: any edit to a prior claim changes it.\n")
+			fmt.Printf("         publish or anchor (cockpit anchor) this id to seal the chain: any edit to a prior claim changes it.\n")
 			// TAIL truncation is undetectable in-band: dropping the last claim leaves a SHORTER but
 			// internally-valid chain with nothing referencing the missing tip, so this tool cannot know a
 			// later claim was withheld. "Sealed" therefore means a reader compares THIS tip against the

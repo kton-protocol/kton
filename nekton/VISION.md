@@ -35,8 +35,8 @@ to a person.
 
 ## What nekton is not
 
-- Not plankton. plankton records what reproduces; nekton records what is vouched for. nekton
-  points *at* plankton, never the reverse.
+- Not plankton. plankton records what reproduces; nekton records what is vouched for. In code
+  nekton depends on plankton, never the reverse; the records point both ways by hash.
 - Not an ontology. It references terms and federates equivalence claims; it defines nothing and
   reasons over nothing.
 - Not a governance engine. Votes and delegations are *claims*; tallying them is a deterministic

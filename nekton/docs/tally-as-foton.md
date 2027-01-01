@@ -93,7 +93,8 @@ inputs*. (The `via` field currently records the terminal step; recording the ful
 path is a small refinement.)
 
 The full in-toto Statement is `spike/tally_out/tally.foton.statement.json` - a plain
-`https://kton.dev/foton/v0` foton, indistinguishable from a NONMEM foton to plankton.
+foton (written then as `foton/v0`; plankton now writes `foton/v1`, SPEC Annex D), indistinguishable
+from a NONMEM foton to plankton.
 
 ## Why this is the whole point
 

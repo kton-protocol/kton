@@ -118,9 +118,9 @@ func IsFotonPredicate(pt string) bool { return pt == PredicateFoton || pt == Pre
 // no equivalent: a claim id is the hash of its whole statement, so it has no carried region - claims
 // are versioned by their `claim/v0` predicateType.)
 //
-// It follows the release (SPEC §16): the specification's version is the kton release it belongs to,
-// so SpecVersion is Version. Records authored before 0.5.8 carry "0.1".
-const SpecVersion = Version
+// It stays "0.1": only foton/v0 carries it, v0 is read and never written (SPEC Annex D), and 0.1 was
+// the specification's version while v0 was written. The specification's own version is Version (§16).
+const SpecVersion = "0.1"
 
 // Version is the reference implementation's version, printed by `plankton`, `nekton` and `kton
 // version`: one constant, so the three binaries of one build cannot claim different releases. A build
@@ -132,6 +132,10 @@ type Subject struct {
 	Name   string            `json:"name"`
 	Digest map[string]string `json:"digest"`
 	URI    []string          `json:"uri,omitempty"` // CARRIED (spec §6.1): where the bytes may be fetched; NOT part of the foton id
+	// ID is a file's persistent identity (`<scheme>:<value>`, e.g. a DOI, a Software Heritage id, an
+	// entity and version in a versioned store): CARRIED like uri (spec §6.1). It travels in
+	// kton-locator/v1 material (§8.1) and is refused on the foton/v1 wire; a foton/v0 reader ignores it.
+	ID string `json:"id,omitempty"`
 }
 
 // Statement is an in-toto v1 Statement (spec §6.6).

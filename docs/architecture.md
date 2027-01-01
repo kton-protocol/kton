@@ -21,7 +21,8 @@ edges.**
 **The second layer - nekton (not the plankton kernel):**
 - **Attestations / claims**: signed statements attached to fotons/files/rays by subject hash
   (authorship, confirmation, canonical-hash claim, qualification verdict). This is **nekton**,
-  a parallel registry that federates independently and depends on plankton, never the reverse
+  a parallel registry that federates independently. In code it depends on plankton, never the
+  reverse; its records and plankton's reference each other by hash (a foton may take claims as input)
   ([../nekton/spec/SPEC.md](../nekton/spec/SPEC.md), [attestation.md](attestation.md)). nekton
   stores and verifies signatures; it does not compute the claims. A cockpit (**kton**) conducts
   both layers but reimplements neither - delete kton and both protocols still run directly.

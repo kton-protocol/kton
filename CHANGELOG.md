@@ -9,10 +9,122 @@
   Specification** under Community Specification Governance §4.2. `Governance.md` names the
   Maintainer and Editor and records the approval. A test keeps the SPEC header and `core.Version`
   in step.
+  Nothing changes in a record: `foton/v1` carries no spec version, and the `foton/v0` records that
+  exist keep the `specVersion: "0.1"` they were signed with (v0 is no longer written, Annex D).
 
-  **Upgrading.** `foton/v0` records now stamp `specVersion` with the binary's version (`"0.5.8"` from
-  the release, `"0.5.8-dev"` from a build of `main`) instead of `"0.1"`. The field is carried, not covered: no foton id or action key moves. `foton/v1`
-  never carries it.
+- **A spectrum names each member once, and carried env material beside a covered `envRef` is not read.**
+  kton-review (18.12.) reproduced two results from a spectrum naming one member twice: `t:A,t:B`
+  reported 1/2 and `t:A,t:A` reported 2/2, one result counted twice. `spectrum.Check` now refuses a
+  repeated name (new `spectrum.DuplicateMember`). `plankton spectrum define` refuses a name given twice
+  in one command and will not extend a manifest that already has one (extending by an existing name
+  still replaces that member). `foton.ReadEnv` refuses `kton-env/v1` material on a record whose
+  descriptor covers `envRef` (raised by kton-web via kton-cockpit). SPEC §6.5 adds that case to the
+  reader rule and says an authoring tool MUST NOT write both (plankton never did). Wording (kton-review
+  on #378): Annex D says a store keeps the first payload, §16 that a kernel admits both.
+
+- **A file's persistent identity travels as locator material** (#220, K4; MH 17.12.). SPEC §6.1 no
+  longer reserves `FileRef.id`: it names a file version by an identity that is neither a location nor
+  its content (a DOI, a Software Heritage id, an entity and version in a versioned store), in the form
+  `<scheme>:<value>`, opaque to the kernel, kept and returned, never resolved; bytes are verified against
+  the hash, never the id, and `id` never carries how a step is wired. It travels only in `kton-locator/v1`
+  material (§8.1): a subject is now `{name, digest, uri?, id?}` with at least one of `uri` and `id`. A
+  `foton/v1` record refuses a subject `id` as it refuses `uri` (§6.6.1); `foton/v0` is unchanged. New
+  `plankton author --identified PATH=<scheme>:<value>` (with `--add`); `show --trust-keys`
+  prints `identified:`. `vocabulary.md` §5 lists known schemes informatively (doi, swh, hdl, ark, urn;
+  free-form otherwise) and maps `id` to `dcterms:identifier`. Conformance vector
+  `reference/testdata/locator-v1-id.statement.json`. Additive: no foton id or action key changes.
+  Decided on the issue's open questions: unbound slots (an id with no hash) are not in this change;
+  schemes are free-form with an informative list; `kton-locator/v1` is extended, no separate scheme.
+
+- **SPEC: five decisions from the editorial review** (MH 17.12., on kton's recommendations). §14
+  stays informative; its one requirement, that a projection is bound to its record by an explicit
+  provenance reference and never by hash, is now stated in §8.1, unchanged in substance. Annex A and
+  vocabulary.md: location is a FileRef's `uri` (§6.1) and `kton-locator/v1` material (§8.1), with DCAT
+  `dcat:downloadURL` as the standard to project them to (not emitted by the reference export yet); the
+  "located-at mechanism, §12" citation pointed to nothing. §3 defines store, registry (the index a
+  kernel keeps over a store), participant, source and reader; "consumer" is now "reader" throughout,
+  including the conformance wording "conforming reader". Confirmed unchanged: §1's scope list leaves
+  out §13 and §16; the vocabulary's examples link moves when the examples repository is public.
+
+- **The protocol repository opens no socket** (#103, #104; MH 17.12.). `kton anchor` (Rekor submit)
+  and `kton fetch` (dereference a locator) need an address, and moved to kton-cockpit as `cockpit
+  anchor` and `cockpit fetch` (kton-cockpit PR, with their tests and the guards `fetch` had: timeout,
+  destination check on the URL and every redirect, size cap, `--trust-keys`, `file://` only with
+  `--allow-local`). What needs no address stays: `kton.dev/kton/sigstore` keeps the offline half -
+  `VerifyBinds`, `VerifySET`, `VerifyInclusion`, the verifier PEM - and gains `ProposedEntry` (the
+  request body), `ParseEntries` (a log's answer) and `ParseRekorPublicKey`, so a cockpit only moves
+  bytes; `Anchor`, `GetByUUID`, `PublicKey`, `DefaultRekorURL` and the Fulcio stub went with the
+  transport. New `scripts/check-no-network.sh`, in CI: no Go file here imports `net`, `net/*` or
+  `crypto/tls`, and a third-party package that does must be on record with its reason (one is: the
+  OpenSSH key-format oracle's `golang.org/x/crypto/ssh`, which dials nothing). `--self-test` shows it
+  fails on a planted import and passes on the tree; on the previous main it fails on `fetch.go` and
+  `rekor.go`. `check-import-direction.sh` drops its list of the cockpit's network files. Docs, man
+  pages and help texts point to the cockpit commands; SPEC §13's informative note names the offline
+  check. No record, id or verification rule changes.
+
+- **`foton/v1` is the one form written; `foton/v0` is read and verified, never written** (MH 18.12.,
+  option B). A v0 statement lets a producer vary what its id does not cover (input order, `uri`,
+  `specVersion`, serialization), so two producers of the same work sign different payloads and cannot
+  co-sign one record; plankton's default was v0 while other authors wrote v1, so the same run got two
+  ids. Now `plankton author` (both forms) and `foton.Spec` write v1 only: `--statement v0`, or a spec
+  with `"statement": "v0"`, is refused with a message (`--statement v1` is still accepted). A spec
+  carrying `uri` is refused in both forms (locators go beside the record, `--located … --add`).
+  Existing v0 records keep their ids and meaning and are admitted, verified and read as before. SPEC
+  §6.6 now describes v1 only; v0 moves to a new normative **Annex D** (read, never written); §6.3 and
+  §16 follow, and vocabulary.md names `foton/v1`. The two vote executors (`nekton-vote`,
+  `nekton-vote.jq`) no longer build and sign a v0 statement themselves: they hand a spec to
+  `plankton author`, so the record is the kernel's; `nekton-codec` drops its `foton` and `dsse-sign`
+  modes, and `--sign` takes a plankton or OpenSSH key. The two builds now agree on `protocol.ref`.
+  Exported for other authors (kton-cockpit's request): `foton.ScriptProtocol` (the descriptor of a
+  script step, with `--environment`/`--env-ref` handled as plankton does) and `claim.SeedSpec` (a
+  scope seed's spec, used by `nekton seed` and the registry's root seed). Tests that need v0 records
+  build them as read vectors; `conditional-merge` and `union-across-payloads` build their v0 records
+  outside plankton.
+
+- **SPEC says what the kernels do, where it contradicted itself** (comms-review's owner list,
+  17.12.). No behavior changes; each point follows the reference. §7.2: the claim id is
+  `sha256(canon(Statement))`, as §8.1, §16 and the code have it (it read `canon(Claim)`); `subject` is a
+  list; `object` has a third form `{ id }` and may carry further members (a template's fields), with
+  `replaces` defined as a reserved member. §7.4: a seed's `by`/`when` are optional in the grammar, as
+  the text already said. §8: the payload is the Statement's bytes, which a kernel emits canonical
+  (only `foton/v1` must be); identities are over `canon(payload)`; signatures are never merged across
+  differing payload bytes, and a registry keeps the variant it holds (the rule §6.6.1 cited and nothing
+  stated). §8.1 follows. §6.5: the reserved
+  inline `EnvData` shape is gone (the concrete environment travels as `kton-env/v1` material or covered
+  `envRef`). §12: a git merge is an example, not a "supported transport (§11)". Annex C: `/material` is
+  an extension beyond §12's minimum. vocabulary.md: foton is "the run, recorded", as SPEC §3.
+  §9/§10: "distinct", not "independent", producers, inside the §9 MUST NOT too: what is counted is
+  distinct verified signers (`DistinctSigners`), which is checkable; independence is not.
+
+- **SPEC and vocabulary: editorial pass** (comms-review, MH 17.12.: settle editorial noise once, before
+  sections are hashed). No change of meaning. One reference style: `§N` throughout SPEC.md (was `§N`,
+  `Clause N` and bare `(N.M)` mixed); vocabulary.md writes `SPEC §N`, keeping `§N` for its own
+  sections. US spelling throughout (serialization, organization, unrecognized, fulfill/fulfillment,
+  judgment). Upper-case words that are not RFC 2119 keywords (REFUSED, ONLY, LOCAL, NOT in prose, ...)
+  are lower case. Fixed: two continuation lines that rendered
+  as nested bullets; the `ray` definition pointing to §6.2 instead of §10; repo-root `spec/vocabulary.md`
+  paths; Annex C's "reference client" (there is none) and its `sync` answer missing `epoch`; Annex B
+  missing scenario tags 2 → 7.4 and 8 → 5.6; "a registry is a self-hosted scope" (now "collection",
+  since scope is a defined term); the Spectrum grammar's undefined `PotentialId` (now `string`, the
+  potential's id) and `output: sha256` (now `ContentHash`); the stale "(0.1 - new)" marker on §8.1;
+  "subnekton" in the vocabulary; long source lines rewrapped. Internal notes out of the text (MH
+  17.12.): two "this item used to / the clause previously said" asides, the history of the number
+  rule and of the removed HTTP client, a date in the vocabulary, and the issue links in §7.4 and the
+  vocabulary.
+
+- **"nekton → plankton, never the reverse" now says it holds for code only** (MH 16.12.). SPEC §16
+  listed "nekton references plankton by hash only (never the reverse)" as a stable invariant, but a
+  foton's inputs are any files by hash, so a claim or a nekton file can be one (a query or verdict
+  over a review). The invariant now reads: the plankton kernel depends on nothing of nekton, while
+  records reference each other by hash. The same correction in README, docs/decisions.md §2,
+  glossary, architecture, attestation and requirements. Wording only.
+
+- **docs/trust.md: seals are made visible by a published parent, not by a transparency log**
+  (MH 16.12.). §3 presented anchoring the sealed head in Rekor as the freshness mechanism. Now: the
+  kernels use no transparency log; a seal is a claim in the parent scope, and a published parent
+  makes the seals of its child scopes public, so others see which head was sealed. `kton anchor`
+  stays mentioned as an optional independent timestamp for any signed record. §1, §4 and the
+  boundaries follow ("latest sealed head"). Docs only.
 
 - **docs/federation.md names the SPEC §12 queries and what mirror takes** (storytelling, for a
   kton.dev federation page). The API list used old names (`has-producer`, `get-ray`, `attestations`);

@@ -30,8 +30,8 @@ Reproducible results are half the story. The other half is what people *say* abo
 this reviewed, this qualified, this supersedes that. That layer is **nekton**: signed claims
 about plankton results (and about other claims), rendered as nanopublications, ontology-agnostic
 and federated. The dividing invariant is clean: a machine can **verify** a result (re-run / hash)
-→ plankton; a person can only **vouch for** a statement (a signature) → nekton - and the
-dependency is one-way, `nekton → plankton`. A reference cockpit, **kton**, conducts both layers
+→ plankton; a person can only **vouch for** a statement (a signature) → nekton - and in
+code the dependency is one-way, `nekton → plankton`. A reference cockpit, **kton**, conducts both layers
 and reimplements neither. The stance is **composition, not invention**: plankton composes
 in-toto/DSSE + content-addressing, nekton the nanopublication / Trusty-URI model; the new move is
 the inert two-layer substrate and the bridge between a statement corpus and reproducible execution.

@@ -23,7 +23,8 @@ Examples of in-scope issues:
 - A signature-verification bypass (accepting a DSSE envelope under the wrong key, or a tampered
   payload verifying as valid).
 - A scope/seed chain that verifies despite a broken or forged link.
-- A `located-at` resolver (`kton fetch`) accepting content whose hash does not match the request.
+- `blobstore.PutVerified` (behind `plankton blob`) accepting bytes whose hash does not match the request.
+  (Dereferencing a locator, `cockpit fetch`, is kton-cockpit's since #103; report it there.)
 
 Out of scope: anything requiring code the substrate never runs (it does not execute protocols,
 normalisers, or candidate tools - that is an executor's concern), and denial-of-service from

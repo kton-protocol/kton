@@ -42,6 +42,9 @@ jobs:
       - name: architecture guard (documents-never-executes, one-way deps, WASM-clean kernels)
         run: bash scripts/check-import-direction.sh
 
+      - name: no socket anywhere in this repository (#104), and the guard fails on a planted import
+        run: bash scripts/check-no-network.sh --self-test
+
       - name: scope guard (the two scope statements must not diverge)
         run: bash scripts/check-scope-drift.sh
 

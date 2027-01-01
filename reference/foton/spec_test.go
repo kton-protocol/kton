@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"kton.dev/plankton/core"
@@ -33,10 +34,10 @@ func key(t *testing.T, label string) (ed25519.PublicKey, ed25519.PrivateKey) {
 	return priv.Public().(ed25519.PublicKey), priv
 }
 
-// TestPayloadMatchesTheShapeTheCLIWrote: the refactor moved the assembly, it must not have changed
-// it. The expected statement is built here the way cmd/plankton built it before the lift, so this
-// fails if the wire form drifts - which would silently give the same foton two ids across versions.
-func TestPayloadMatchesTheShapeTheCLIWrote(t *testing.T) {
+// TestPayloadIsTheCanonicalV1Form: what authoring signs is foton/v1 (SPEC §6.6.1), field for field,
+// spelled out here rather than taken from the code under test, so a drift in the wire form fails here -
+// a drift would silently give the same work two ids across versions. No specVersion, no uri.
+func TestPayloadIsTheCanonicalV1Form(t *testing.T) {
 	spec := testSpec()
 	got, err := StatementPayload(spec)
 	if err != nil {
@@ -49,7 +50,7 @@ func TestPayloadMatchesTheShapeTheCLIWrote(t *testing.T) {
 	want, err := core.CanonValue(map[string]any{
 		"_type":         "https://in-toto.io/Statement/v1",
 		"subject":       []any{map[string]any{"name": "out/fit.rds", "digest": map[string]any{"sha256": hex64('b')}}},
-		"predicateType": core.PredicateFoton,
+		"predicateType": core.PredicateFotonV1,
 		"predicate": map[string]any{
 			"inputs": []any{map[string]any{"name": "raw/data.csv", "digest": map[string]any{"sha256": hex64('a')}}},
 			"protocol": map[string]any{
@@ -57,14 +58,13 @@ func TestPayloadMatchesTheShapeTheCLIWrote(t *testing.T) {
 				"ref":        core.HashBytes(refBytes),
 				"descriptor": spec.Protocol.Descriptor,
 			},
-			"specVersion": core.SpecVersion,
 		},
 	})
 	if err != nil {
 		t.Fatalf("canon expected: %v", err)
 	}
 	if string(got) != string(want) {
-		t.Errorf("payload drifted from the form the CLI wrote:\n got: %s\nwant: %s", got, want)
+		t.Errorf("payload drifted from the canonical v1 form:\n got: %s\nwant: %s", got, want)
 	}
 }
 
@@ -119,25 +119,35 @@ func TestSealReportsTheIdOfWhatWasSigned(t *testing.T) {
 	}
 }
 
-// TestURIIsCarriedNotCovered: a fetch hint locates a file, it does not say what the file IS. Adding
-// one must never change the foton's identity (SPEC §6.1) - otherwise recording where bytes live
-// would fork the record, and two parties holding the same result under different mirrors would stop
-// meeting at a shared id.
-func TestURIIsCarriedNotCovered(t *testing.T) {
-	bare := testSpec()
+// TestURIIsNotInTheRecord: a fetch hint locates a file, it does not say what the file IS (SPEC §6.1).
+// In foton/v1 it is not in the signed record at all: it travels beside it as locator material
+// (SignLocators), so recording where bytes live can never fork the record. A spec that carries one
+// is refused, with where it belongs, rather than silently dropped.
+func TestURIIsNotInTheRecord(t *testing.T) {
 	located := testSpec()
 	located.Inputs[0].URI = []string{"https://example.org/raw/data.csv"}
+	if _, err := FotonID(located); err == nil || !strings.Contains(err.Error(), "SignLocators") {
+		t.Errorf("a uri in the record was not refused with where it belongs: %v", err)
+	}
+	if _, err := StatementPayload(located); err == nil {
+		t.Error("a uri was signed into the record")
+	}
+}
 
-	a, err := FotonID(bare)
-	if err != nil {
-		t.Fatalf("FotonID(bare): %v", err)
+// TestV0IsNeverWritten: foton/v1 is the one form written; a v0 spec is refused with the reason, and
+// "" means v1 (SPEC Annex D).
+func TestV0IsNeverWritten(t *testing.T) {
+	v0 := testSpec()
+	v0.Statement = "v0"
+	if _, err := StatementPayload(v0); err == nil || !strings.Contains(err.Error(), "never written") {
+		t.Errorf("a v0 spec was written: %v", err)
 	}
-	b, err := FotonID(located)
-	if err != nil {
-		t.Fatalf("FotonID(located): %v", err)
-	}
-	if a != b {
-		t.Errorf("a fetch hint changed the identity: %s vs %s", a, b)
+	unset, v1 := testSpec(), testSpec()
+	v1.Statement = "v1"
+	a, errA := FotonID(unset)
+	b, errB := FotonID(v1)
+	if errA != nil || errB != nil || a != b {
+		t.Errorf("an unset statement must be v1: %s %s (%v %v)", a, b, errA, errB)
 	}
 }
 

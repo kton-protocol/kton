@@ -51,9 +51,22 @@ func TestEnv_ReadOnlyWhereCarriedAndOnlyFromTheRecordsSigner(t *testing.T) {
 	if _, err := foton.SignEnv(id, " ", k); err == nil {
 		t.Error("an empty envRef was signed")
 	}
-	// Where the concrete environment is covered - no class, or v0 - a carried one is not read.
-	for name, spec := range map[string]foton.Spec{"v1 without a class": work("v1", "b.txt"), "v0 with a class": withClass("")} {
-		r, rid, err := foton.SignWith(spec, k)
+	// Where the concrete environment is covered - no class, v0, or an envRef in the descriptor - a
+	// carried one is not read.
+	v0, v0id := v0Record(t, withClass(""), k)
+	for name, signed := range map[string]func() (core.Envelope, string, error){
+		"v1 without a class": func() (core.Envelope, string, error) { return foton.SignWith(work("v1", "b.txt"), k) },
+		"v0 with a class":    func() (core.Envelope, string, error) { return v0, v0id, nil },
+		// A class and a covered envRef: the record already says what ran (kton-web, via kton-cockpit).
+		"v1 with a class and a covered envRef": func() (core.Envelope, string, error) {
+			s := withClass("v1")
+			p := *s.Protocol
+			p.Descriptor = map[string]any{"cmd": "Rscript zusammen.R", "environment": h("env-spectrum R 4.3"), "envRef": "oci://r@sha256:" + h("covered")[7:]}
+			s.Protocol = &p
+			return foton.SignWith(s, k)
+		},
+	} {
+		r, rid, err := signed()
 		if err != nil {
 			t.Fatal(err)
 		}

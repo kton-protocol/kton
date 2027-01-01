@@ -184,7 +184,7 @@ or a public-key hex - all are normalised to the keyid.
 .B nekton head \fIscope-id\fR
 Print the tip of a scope's hash chain: the in-scope claim that no other names as \fBprev\fR. Because
 each claim id covers its \fBprev\fR, the head transitively commits to the whole chain, so publishing
-it (or \fBkton anchor\fR on it) makes every prior edit in the scope tamper-evident. A linear chain has
+it (or \fBcockpit anchor\fR on it) makes every prior edit in the scope tamper-evident. A linear chain has
 one head; a branched scope (claims sharing a \fBprev\fR) has several. An empty scope reports the seed
 itself as its tip.
 .TP

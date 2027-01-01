@@ -37,6 +37,20 @@ type Spectrum struct {
 	Members    []Member `json:"members,omitempty"`    // the reference fotons (by output hash)
 }
 
+// DuplicateMember returns the first member name that occurs twice, or "". Check and define refuse a
+// spectrum that has one: a candidate names its member, so two members of one name would be checked
+// against one candidate - one of them silently, or both as one (kton-review 18.12.).
+func DuplicateMember(ms []Member) string {
+	seen := map[string]bool{}
+	for _, m := range ms {
+		if seen[m.Name] {
+			return m.Name
+		}
+		seen[m.Name] = true
+	}
+	return ""
+}
+
 // Status is what Check found for one member.
 type Status string
 
@@ -144,6 +158,10 @@ func IsContentHash(s string) bool {
 func Check(reg *registry.Registry, s Spectrum, candidates map[string]string) (Result, error) {
 	if len(s.Members) == 0 {
 		return Result{}, fmt.Errorf("spectrum %q defines no members; add reference fotons before checking (a memberless spectrum qualifies nothing, SPEC §10)", s.Spectrum)
+	}
+	if dup := DuplicateMember(s.Members); dup != "" {
+		return Result{}, fmt.Errorf("spectrum %q names member %q twice; a candidate is matched by name, so two "+
+			"members of one name cannot both be checked - rename one (SPEC §10)", s.Spectrum, dup)
 	}
 	member := map[string]bool{}
 	names := make([]string, len(s.Members))

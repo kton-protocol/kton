@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # nekton-vote (hardened) - bash EXECUTOR for the vote, ZERO Python.
 #
-# Dependencies: bash, sha256sum, base64, openssl, and jq (jq used ONLY to parse signed claim
-# payloads). Everything else - hashing, deterministic emission, DSSE Ed25519 signing AND
-# VERIFICATION - is coreutils + openssl. No Python.
+# Dependencies: bash, sha256sum, base64, openssl, jq, and plankton. jq parses signed claim payloads
+# and builds the spec; openssl VERIFIES each ballot's signature; plankton author writes and signs the
+# tally's foton (foton/v1, through the kernel library - this tool builds no record bytes). No Python.
+# --sign is a plankton key (plankton keygen) or an OpenSSH Ed25519 key.
 #
 # Boundary unchanged: nekton records claims; THIS tool runs the count; output is a plankton
 # foton Statement that `plankton record` ingests.
@@ -15,12 +16,13 @@
 # (forged, ineligible, or unsigned) is dropped. `by` is display-only and never confers a vote.
 # (Sibling of the canonical `nekton-vote` fix; the .jq build verifies inline with openssl, no Python.)
 #
-# Determinism: input files hashed as RAW bytes (plankton spec §1); result.json & the foton
-# Statement emitted in a FIXED byte layout (sorted voters/choices/inputs); DSSE signs the
-# literal statement bytes. Re-run -> identical bytes -> identical hash. No wall-clock, no random.
+# Determinism: input files hashed as RAW bytes (plankton spec §1); result.json emitted in a FIXED
+# byte layout (sorted voters/choices); the foton is plankton's canonical form. Re-run -> identical
+# bytes -> identical hash. No wall-clock, no random.
 set -euo pipefail
 
 MOTION= ROSTER= BALLOTS= METHOD="liquid-democracy@0.1" KEY= OUT="result.json" KEYS=
+PLANKTON="${PLANKTON:-plankton}"   # the kernel author that writes and signs the tally's foton
 while [[ $# -gt 0 ]]; do case "$1" in
   --motion) MOTION="$2"; shift 2;; --roster) ROSTER="$2"; shift 2;;
   --ballots) BALLOTS="$2"; shift 2;; --method) METHOD="$2"; shift 2;;
@@ -182,29 +184,22 @@ ROSTER_H="$(filehash "$ROSTER")"; MOTION_H="$(filehash "$MOTION")"
 } > "$OUT"
 RESULT_H="$(filehash "$OUT")"
 
-# ---- build protocol descriptor (fixed bytes) + ref --------------------------------------
+# ---- record the tally as a foton: plankton writes and signs it ----------------------------
+# The record's bytes are the kernel's, never this executor's: plankton author (spec-file form) builds
+# the foton/v1 statement through the kernel library - inputs in canonical order, protocol.ref as
+# sha256(canon(descriptor)) - and signs it. This executor only says what ran, by the hashes above.
 DESC='{"method":{"id":"'"${METHOD%@*}"'","version":"'"${METHOD#*@}"'","rules":{"cycle_without_direct_vote":"abstain","delegation_scoped_to_topic":true,"direct_vote_overrides_delegation":true,"multiple_votes":"latest-when-then-greatest-hash","voter_order":"sorted-by-id"}},"env":{"tool":"nekton-vote","version":"0.1"},"outputs_capture":["result.json"]}'
-PROTO_REF="sha256:$(printf '%s' "$DESC" | sha256sum | cut -d' ' -f1)"
-
-# ---- build foton Statement (fixed bytes; inputs sorted by hash) -------------------------
-INPUTS_JSON=""; first=1
-all_inputs="$(printf 'roster.json\t%s\nmotion.json\t%s\n' "$ROSTER_H" "$MOTION_H"; printf '%s\n' "${INPUT_LINES[@]}")"
-while IFS=$'\t' read -r name h; do
-  [[ -z "$name" ]] && continue
-  [[ $first == 1 ]] && first=0 || INPUTS_JSON+=","
-  INPUTS_JSON+='{"name":"'"$name"'","digest":{"sha256":"'"${h#sha256:}"'"}}'
-done < <(printf '%s\n' "$all_inputs" | sort -t$'\t' -k2)
-STMT='{"_type":"https://in-toto.io/Statement/v1","subject":[{"name":"result.json","digest":{"sha256":"'"${RESULT_H#sha256:}"'"}}],"predicateType":"https://kton.dev/foton/v0","predicate":{"inputs":['"$INPUTS_JSON"'],"protocol":{"kind":"tally","ref":"'"$PROTO_REF"'","descriptor":'"$DESC"'}}}'
-printf '%s' "$STMT" > tally.foton.statement.json
-
-# ---- DSSE sign the literal statement bytes (openssl) ------------------------------------
-PTYPE='application/vnd.in-toto+json'
-KEYID="$(openssl pkey -in "$KEY" -pubout -outform DER 2>/dev/null | tail -c 32 | sha256sum | cut -c1-16)"
-PB64="$(printf '%s' "$STMT" | base64 -w0)"; PLEN=$(printf '%s' "$STMT" | wc -c); TLEN=${#PTYPE}
-TMP="$(mktemp)"; { printf 'DSSEv1 %s %s %s ' "$TLEN" "$PTYPE" "$PLEN"; printf '%s' "$STMT"; } > "$TMP"
-SIG="$(openssl pkeyutl -sign -inkey "$KEY" -rawin -in "$TMP" 2>/dev/null | base64 -w0)"; rm -f "$TMP"
-printf '{"payloadType":"%s","payload":"%s","signatures":[{"keyid":"%s","sig":"%s"}]}\n' \
-  "$PTYPE" "$PB64" "$KEYID" "$SIG" > tally.foton.dsse.json
+SPEC="$(mktemp)"
+{ printf 'roster.json\t%s\nmotion.json\t%s\n' "$ROSTER_H" "$MOTION_H"; printf '%s\n' "${INPUT_LINES[@]}"; } |
+  jq -R -s --argjson desc "$DESC" --arg result "$RESULT_H" '
+    {protocol: {kind: "tally", descriptor: $desc},
+     inputs: [split("\n")[] | select(length > 0) | split("\t") | {path: .[0], hash: .[1]}],
+     outputs: [{path: "result.json", hash: $result}]}' > "$SPEC"
+"$PLANKTON" author "$SPEC" "$KEY" tally.foton.dsse.json >/dev/null
+rm -f "$SPEC"
+jq -r '.payload' tally.foton.dsse.json | base64 -d > tally.foton.statement.json
+PROTO_REF="$(jq -r '.predicate.protocol.ref' tally.foton.statement.json)"
+KEYID="$(jq -r '.signatures[0].keyid' tally.foton.dsse.json)"
 
 echo "nekton-vote: topic        $TOPIC"
 echo "nekton-vote: ballot box   ${#INPUT_LINES[@]} claims (sealed, raw-byte hashed)"

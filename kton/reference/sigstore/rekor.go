@@ -1,14 +1,15 @@
-// Package sigstore anchors DSSE-signed statements in the Sigstore **Rekor** transparency log,
-// giving a tamper-evident, timestamped proof-of-existence - the "transparency log" the trust
-// docs promise (docs/attestation.md). It COMPLEMENTS the Ed25519 signatures (attribution), it
-// does not replace them. Because it makes network calls, it lives OUTSIDE the pure kernel: an
-// optional trust-anchoring capability a cockpit invokes, never something `plankton record` needs.
+// Package sigstore holds the offline half of anchoring a DSSE-signed statement in the Sigstore
+// **Rekor** transparency log: the request body a log expects, the decoding of its answer, and the
+// checks that make an anchor mean something - the entry is about THIS record (VerifyBinds), Rekor
+// signed it (VerifySET) and it is in the log (VerifyInclusion). Anchoring COMPLEMENTS the Ed25519
+// signatures (attribution), it does not replace them.
 //
-// Verification is done natively (stdlib crypto only): the RFC 6962 Merkle inclusion proof is
-// recomputed to the log root, and the Signed Entry Timestamp (SET) - an ECDSA-P256 signature by
-// Rekor over the canonical entry bundle - is checked against Rekor's published public key. So an
-// auditor can confirm "the public log holds exactly this entry, timestamped at T" without
-// trusting our client.
+// This package opens no socket (#103, #104): sending the request and fetching an entry or the log's
+// key are a cockpit's job, which hands the bytes back here. Verification is native (stdlib crypto
+// only): the RFC 6962 Merkle inclusion proof is recomputed to the log root, and the Signed Entry
+// Timestamp (SET) - an ECDSA-P256 signature by Rekor over the canonical entry bundle - is checked
+// against Rekor's public key. So an auditor confirms "the log holds exactly this entry, timestamped
+// at T" with no network and without trusting the client that fetched it.
 package sigstore
 
 import (
@@ -22,10 +23,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
-	"time"
 
 	"kton.dev/plankton/core"
 )
@@ -100,9 +98,6 @@ func (e *Entry) VerifyBinds(env core.Envelope, verifierPEM []byte) error {
 	return fmt.Errorf("entry does not carry this record's verifier key")
 }
 
-// DefaultRekorURL is the public Sigstore Rekor instance.
-const DefaultRekorURL = "https://rekor.sigstore.dev"
-
 // Ed25519VerifierPEM converts a raw Ed25519 public key to the SPKI PEM a Rekor `dsse` entry
 // wants as a verifier (Rekor re-verifies the DSSE signature at submission).
 func Ed25519VerifierPEM(pub ed25519.PublicKey) ([]byte, error) {
@@ -157,15 +152,11 @@ type logEntryAnon struct {
 	} `json:"verification"`
 }
 
-func httpClient() *http.Client { return &http.Client{Timeout: 30 * time.Second} }
-
-// Anchor submits a DSSE envelope to Rekor as a `dsse` entry and returns the created log entry.
-// Rekor re-verifies the DSSE signature against verifierPEM before accepting - so a successful
-// anchor is itself third-party evidence the signature is valid.
-func Anchor(rekorURL string, env core.Envelope, verifierPEM []byte) (*Entry, error) {
-	if rekorURL == "" {
-		rekorURL = DefaultRekorURL
-	}
+// ProposedEntry is the request body that asks a Rekor log to record env as a `dsse` entry, with
+// verifierPEM as its verifier (Rekor re-verifies the DSSE signature before accepting, so a created
+// entry is itself third-party evidence the signature is valid). A cockpit POSTs it to the log's
+// /api/v1/log/entries and hands the answer to ParseEntries.
+func ProposedEntry(env core.Envelope, verifierPEM []byte) ([]byte, error) {
 	envBytes, err := json.Marshal(env)
 	if err != nil {
 		return nil, err
@@ -175,41 +166,12 @@ func Anchor(rekorURL string, env core.Envelope, verifierPEM []byte) (*Entry, err
 	pe.Kind = "dsse"
 	pe.Spec.ProposedContent.Envelope = string(envBytes)
 	pe.Spec.ProposedContent.Verifiers = []string{base64.StdEncoding.EncodeToString(verifierPEM)}
-	body, err := json.Marshal(pe)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := httpClient().Post(rekorURL+"/api/v1/log/entries", "application/json", bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("rekor POST %s: %s", resp.Status, string(raw))
-	}
-	return parseEntriesResponse(raw)
+	return json.Marshal(pe)
 }
 
-// GetByUUID fetches an entry by its UUID.
-func GetByUUID(rekorURL, uuid string) (*Entry, error) {
-	if rekorURL == "" {
-		rekorURL = DefaultRekorURL
-	}
-	resp, err := httpClient().Get(rekorURL + "/api/v1/log/entries/" + uuid)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("rekor GET %s: %s", resp.Status, string(raw))
-	}
-	return parseEntriesResponse(raw)
-}
-
-// parseEntriesResponse decodes the {uuid: entry} map Rekor returns.
-func parseEntriesResponse(raw []byte) (*Entry, error) {
+// ParseEntries decodes the {uuid: entry} map a Rekor log returns, for a created entry and for one
+// fetched by its UUID alike.
+func ParseEntries(raw []byte) (*Entry, error) {
 	var m map[string]logEntryAnon
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return nil, fmt.Errorf("decode rekor response: %w (%s)", err, string(raw))
@@ -229,17 +191,9 @@ func parseEntriesResponse(raw []byte) (*Entry, error) {
 	return nil, fmt.Errorf("rekor returned no entry")
 }
 
-// PublicKey fetches Rekor's ECDSA public key (PEM) used to sign the SET.
-func PublicKey(rekorURL string) (*ecdsa.PublicKey, error) {
-	if rekorURL == "" {
-		rekorURL = DefaultRekorURL
-	}
-	resp, err := httpClient().Get(rekorURL + "/api/v1/log/publicKey")
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	pemBytes, _ := io.ReadAll(resp.Body)
+// ParseRekorPublicKey reads the ECDSA public key (PEM) a Rekor log signs its SETs with, as served at
+// /api/v1/log/publicKey or pinned by the operator.
+func ParseRekorPublicKey(pemBytes []byte) (*ecdsa.PublicKey, error) {
 	blk, _ := pem.Decode(pemBytes)
 	if blk == nil {
 		return nil, fmt.Errorf("rekor publicKey: not PEM")

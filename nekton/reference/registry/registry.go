@@ -1739,7 +1739,7 @@ func (r *Registry) IsSeed(id string) bool { return r.seeds[id] }
 
 // Heads returns the tip(s) of a scope's hash chain: the in-scope claim(s) that no other in-scope
 // claim names as prev (SPEC §7.4). Because each claim id covers its prev (claim.ClaimID), a head
-// transitively commits to the whole chain behind it - publishing (or `kton anchor`-ing) the head
+// transitively commits to the whole chain behind it - publishing (or anchoring, `cockpit anchor`) the head
 // makes every prior edit in the scope tamper-evident. A linear chain has exactly one head; a
 // branched scope has several. A scope with no chained claims yet has the seed itself as its head.
 // chainLen counts the in-scope claims (excluding the seed). ok is false if scope is not a known seed.

@@ -10,8 +10,8 @@ import (
 	"kton.dev/plankton/core"
 )
 
-// `author --condition` marks a step that read what no input pins. The mark is v1 only, and every
-// face that reports on the record shows it.
+// `author --condition` marks a step that read what no input pins. The record is foton/v1, the one form
+// written, and every face that reports on the record shows the mark.
 func TestConditionalFotonThroughTheCLI(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PLANKTON_DIR", filepath.Join(dir, "reg"))
@@ -25,9 +25,9 @@ func TestConditionalFotonThroughTheCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	k := filepath.Join(dir, "k.key")
-	if err := run("author", []string{"--cmd", "psql -f query.sql", "--in", q, "--out", snap,
+	if err := run("author", []string{"--statement", "v0", "--cmd", "psql -f query.sql", "--in", q, "--out", snap,
 		"--condition", "database=prod", "--sign", k, "-o", filepath.Join(dir, "x.json")}); err == nil {
-		t.Error("--condition without --statement v1 was signed")
+		t.Error("--statement v0 was written; foton/v0 is read only")
 	}
 	env := filepath.Join(dir, "snap.dsse.json")
 	if err := run("author", []string{"--statement", "v1", "--cmd", "psql -f query.sql", "--in", q, "--out", snap,
