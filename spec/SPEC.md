@@ -1034,7 +1034,7 @@ publication round-trip) are maintained as the conformance scenario suite.
 
 - Predicate types are versioned in their URI (`/v0`, `/v1`, …), each on its own: the version is the
   **contract** marker of that record type's form. It moves only when that form changes, never with a
-  release. The forms written are `foton/v1` and `claim/v0`.
+  release.
 - `foton/v1` (§6.6.1) is the canonical form of the same record type, not a new meaning: it differs from
   `foton/v0` only in what a producer may vary on the wire, and therefore in its id. A writer writes
   `foton/v1` only; a kernel admits and verifies both (Annex D).
