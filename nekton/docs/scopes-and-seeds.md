@@ -1,6 +1,6 @@
 # Scopes & seeds - the one grammar in the kernel
 
-> **Status:** design note + normative addition to `spec/SPEC.md` (v0.1). This introduces the
+> **Status:** design note + normative addition to `spec/SPEC.md`. This introduces the
 > *first and only* structural grammar nekton mandates. Everything else stays opaque and federated.
 
 ## Why nekton admits exactly one grammar - and why it is this one

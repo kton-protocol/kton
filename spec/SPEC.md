@@ -1,7 +1,7 @@
 # kton - a content-addressed provenance protocol
 
-### Version 0.1
-### Status: 0.1 (draft)
+### Version 0.5.8 (in development)
+### Status: Draft
 
 © 2026 Michael Hackl
 
@@ -1032,8 +1032,9 @@ publication round-trip) are maintained as the conformance scenario suite.
 
 ## 16 Versioning and stability
 
-- Predicate types are versioned in their URI (`/v0`, `/v1`, …) - the breaking-change **contract**
-  marker (it moves only on a breaking change, so all of `0.x` is `/v0`).
+- Predicate types are versioned in their URI (`/v0`, `/v1`, …), each on its own: the version is the
+  **contract** marker of that record type's form. It moves only when that form changes, never with a
+  release.
 - `foton/v1` (§6.6.1) is the canonical form of the same record type, not a new meaning: it differs from
   `foton/v0` only in what a producer may vary on the wire, and therefore in its id. A writer writes
   `foton/v1` only; a kernel admits and verifies both (Annex D).
@@ -1042,7 +1043,12 @@ publication round-trip) are maintained as the conformance scenario suite.
   `foton/v1` carries none: its predicateType is its version.
   A **claim** carries no equivalent: a claim id is the hash of its whole statement, so it has no carried
   region - claims are versioned by their `claim/v0` predicateType.
-- This specification is **0.1 (draft)**: shapes MAY change before 1.0. The stable invariants are:
+- **The specification's version is the kton release it belongs to.** The text at the tag `vX.Y.Z` is
+  version X.Y.Z; on `main` between releases it carries the next version, marked *in development*. Every
+  release moves the version, also one that changes no clause; the `CHANGELOG` says which clauses
+  changed.
+- This specification is a **Draft Specification** (Community Specification Governance §4.2): shapes MAY
+  change before 1.0. The stable invariants are:
   records are content-addressed and DSSE-signed; identity excludes carried (non-covered) fields;
   plankton records results and nekton records attestations; the plankton kernel depends on nothing
   of nekton, while records reference each other by hash - a claim names the result it is about, and a

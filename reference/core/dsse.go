@@ -117,6 +117,9 @@ func IsFotonPredicate(pt string) bool { return pt == PredicateFoton || pt == Pre
 // marker; this is the finer revision, for provenance/audit while the spec is pre-1.0. (Claims carry
 // no equivalent: a claim id is the hash of its whole statement, so it has no carried region - claims
 // are versioned by their `claim/v0` predicateType.)
+//
+// It stays "0.1": only foton/v0 carries it, v0 is read and never written (SPEC Annex D), and 0.1 was
+// the specification's version while v0 was written. The specification's own version is Version (§16).
 const SpecVersion = "0.1"
 
 // Version is the reference implementation's version, printed by `plankton`, `nekton` and `kton

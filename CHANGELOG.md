@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **The specification is a Draft and carries the release version** (MH 16.12.). `spec/SPEC.md` was
+  "Version 0.1, Status 0.1 (draft)" and `spec/README.md` called it Pre-draft while the protocol was
+  released up to 0.5.7. Now its version is the kton release it belongs to (0.5.8 in development on
+  `main`; the text at tag `vX.Y.Z` is X.Y.Z), every release moves it, and its status is **Draft
+  Specification** under Community Specification Governance §4.2. `Governance.md` names the
+  Maintainer and Editor and records the approval. A test keeps the SPEC header and `core.Version`
+  in step.
+  Nothing changes in a record: `foton/v1` carries no spec version, and the `foton/v0` records that
+  exist keep the `specVersion: "0.1"` they were signed with (v0 is no longer written, Annex D).
+  §16 no longer says that all of `0.x` is `/v0`, which `foton/v1` had made false.
+
 - **A spectrum names each member once, and carried env material beside a covered `envRef` is not read.**
   kton-review (18.12.) reproduced two results from a spectrum naming one member twice: `t:A,t:B`
   reported 1/2 and `t:A,t:A` reported 2/2, one result counted twice. `spectrum.Check` now refuses a
